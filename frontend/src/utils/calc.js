@@ -63,3 +63,7 @@ export function loadBalance(rows) {
   if (dist.length === 0) return "No movements yet";
   return dist[0].percent > 50 ? "Heavy on one muscle group" : "Balanced Load";
 }
+// 146, 180 -> 81
+export function percentOf(consumed, target) {
+  return target === 0 ? 0 : Math.round((consumed / target) * 100);
+}
