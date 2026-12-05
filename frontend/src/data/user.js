@@ -71,3 +71,14 @@ export const coachMessages = [
   { coach: "Coach Karim Adel", initials: "KA", tag: "Biomechanics", page: "builder",
     text: "Focus on keeping the scapulae fully retracted throughout the paused bench presses. Do not sacrifice range of motion for extra load on the cable lateral raises." },
 ];
+
+// Weight and body-fat history for the Profile chart (from the Phase 2 labels)
+export const weightHistory = [
+  { label: "Aug 01", weight: 85.5, bodyFat: 22.0 },
+  { label: "Aug 20", weight: 85.0, bodyFat: 21.4 },
+  { label: "Sep 10", weight: 84.4, bodyFat: 20.6 },
+  { label: "Sep 30", weight: 83.8, bodyFat: 19.9 },
+  { label: "Oct 15", weight: 83.1, bodyFat: 19.2 },
+  { label: "Oct 31", weight: 82.4, bodyFat: 18.6 },
+];
+export const targetWeight = 78.0;
