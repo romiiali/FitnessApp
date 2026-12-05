@@ -10,7 +10,8 @@ export default function useLocalStorage(key, initialValue) {
     }
   });
 
-  const setAndSave = (newValue) => {
+  const setAndSave = (next) => {
+    const newValue = typeof next === "function" ? next(value) : next;
     setValue(newValue);
     try {
       localStorage.setItem(key, JSON.stringify(newValue));

@@ -1,0 +1,22 @@
+export default function CoachNote({ initials, name, role, text, className = "" }) {
+  return (
+    <div
+      className={`flex items-start gap-3.5 rounded-2xl border border-sky-200/70 bg-white/85 p-5 shadow-sm backdrop-blur-xl ${className}`}
+    >
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-tr from-sky-600 to-sky-400 text-xs font-bold text-white shadow-sm">
+        {initials}
+      </div>
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-slate-900">{name}</span>
+          {role && (
+            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+              {role}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-xs leading-relaxed text-slate-600">“{text}”</p>
+      </div>
+    </div>
+  );
+}

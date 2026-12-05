@@ -43,3 +43,23 @@ export function rpeClasses(rpe) {
   if (rpe >= 8) return "bg-amber-100 text-amber-800 border-amber-200";
   return "bg-emerald-100 text-emerald-800 border-emerald-200";
 }
+// Share of planned sets per muscle group, biggest first.
+// Returns [{ group: "chest", percent: 41 }, ...]
+export function fatigueDistribution(rows) {
+  const total = totalSets(rows);
+  if (total === 0) return [];
+  const setsByGroup = {};
+  rows.forEach((r) => {
+    setsByGroup[r.group] = (setsByGroup[r.group] || 0) + Number(r.sets);
+  });
+  return Object.entries(setsByGroup)
+    .map(([group, sets]) => ({ group, percent: Math.round((sets / total) * 100) }))
+    .sort((a, b) => b.percent - a.percent);
+}
+
+// Text for the "AI Biomechanical Validation" line
+export function loadBalance(rows) {
+  const dist = fatigueDistribution(rows);
+  if (dist.length === 0) return "No movements yet";
+  return dist[0].percent > 50 ? "Heavy on one muscle group" : "Balanced Load";
+}
