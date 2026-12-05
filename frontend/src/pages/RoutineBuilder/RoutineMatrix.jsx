@@ -1,0 +1,125 @@
+import { useState } from "react";
+import MatrixRow from "./MatrixRow";
+import EmptyState from "../../components/ui/EmptyState";
+import { totalSets } from "../../utils/calc";
+import { exerciseBank } from "../../data/routine";
+
+export default function RoutineMatrix({
+  rows,
+  activeId,
+  onChangeRow,
+  onMove,
+  onDuplicate,
+  onDelete,
+  onSelect,
+  onAutoOrder,
+  onInsert,
+}) {
+  const [bankIndex, setBankIndex] = useState(0);
+
+  const focusBank = () => document.getElementById("bank")?.focus();
+
+  return (
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-sky-200/70 bg-white/85 shadow-sm backdrop-blur-xl xl:col-span-12">
+      <div className="flex flex-col justify-between gap-4 border-b border-sky-100 p-5 sm:p-6 md:flex-row md:items-center">
+        <div className="flex items-center gap-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-700 text-xs font-bold text-white">02</div>
+          <div>
+            <h2 className="font-headline text-sm font-bold uppercase tracking-wider text-sky-700">
+              Exercise Sequence Matrix
+            </h2>
+            <p className="text-xs text-slate-500">Reorder, tune working loads and assign target intensity</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onAutoOrder}
+            className="flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-700 transition hover:bg-sky-100"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-base">swap_vert</span>
+            Auto-Order by Fatigue
+          </button>
+          <button
+            type="button"
+            onClick={focusBank}
+            className="flex items-center gap-1.5 rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-sky-800"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-base">add</span>
+            Add Movement
+          </button>
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <EmptyState
+          icon="fitness_center"
+          message="No movements yet. Add one from the Exercise Bank."
+          actionLabel="Add Movement"
+          onAction={focusBank}
+        />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-sky-100 bg-sky-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th className="w-12 py-3 pl-4 pr-1 text-center">#</th>
+                <th className="min-w-[170px] px-3 py-3">Movement Name</th>
+                <th className="px-2 py-3 text-center">Sets</th>
+                <th className="px-1 py-3 text-center">Reps</th>
+                <th className="px-2 py-3 text-center">Load (kg)</th>
+                <th className="px-2 py-3 text-center">RPE</th>
+                <th className="px-2 py-3 text-center">Rest (s)</th>
+                <th className="py-3 pl-1 pr-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-sky-100/70 text-slate-800">
+              {rows.map((row, index) => (
+                <MatrixRow
+                  key={row.id}
+                  row={row}
+                  index={index}
+                  isFirst={index === 0}
+                  isLast={index === rows.length - 1}
+                  isActive={row.id === activeId}
+                  onChange={onChangeRow}
+                  onMove={onMove}
+                  onDuplicate={onDuplicate}
+                  onDelete={onDelete}
+                  onSelect={onSelect}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <div className="flex flex-col justify-between gap-3 border-t border-sky-100 bg-sky-50/50 p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="bank" className="sr-only">Movement bank</label>
+          <select
+            id="bank"
+            value={bankIndex}
+            onChange={(e) => setBankIndex(Number(e.target.value))}
+            className="max-w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            {exerciseBank.map((item, i) => (
+              <option key={item.name} value={i}>{item.name}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => onInsert(bankIndex)}
+            className="flex items-center gap-1 rounded-xl bg-sky-100 px-3.5 py-2 text-xs font-bold text-sky-700 transition hover:bg-sky-200"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-base">playlist_add</span>
+            Insert from Exercise Bank
+          </button>
+        </div>
+        <div className="text-xs font-medium text-slate-500">
+          {rows.length} movements • {totalSets(rows)} total working sets planned
+        </div>
+      </div>
+    </section>
+  );
+}
