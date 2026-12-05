@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PageContainer from "../../components/layout/PageContainer";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import StatCard from "../../components/data-display/StatCard";
 import ProfileIdentityCard from "./ProfileIdentityCard";
@@ -13,7 +14,7 @@ export default function ProfilePage() {
   const [range, setRange] = useState("30 Days");
 
   return (
-    <div className="space-y-6">
+    <PageContainer className="space-y-6">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div>
           <div className="mb-1.5 flex items-center gap-2">
@@ -84,6 +85,6 @@ export default function ProfilePage() {
       </div>
 
       <ConsistencySummary />
-    </div>
+    </PageContainer>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import PageContainer from "../../components/layout/PageContainer";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import EmptyState from "../../components/ui/EmptyState";
 import MacroCard from "./MacroCard";
@@ -21,7 +22,7 @@ export default function NutritionPage() {
   const { protein, carbs, fats } = nutritionTargets;
 
   return (
-    <div className="space-y-6">
+    <PageContainer className="space-y-6">
       <div className="flex flex-col justify-between gap-4 pb-2 md:flex-row md:items-center">
         <div className="flex items-start gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-sky-500 to-cyan-400 text-white shadow-md shadow-sky-500/20">
@@ -93,6 +94,6 @@ export default function NutritionPage() {
           </div>
         </section>
       </div>
-    </div>
+    </PageContainer>
   );
 }

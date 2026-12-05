@@ -11,6 +11,8 @@ import EmptyState from "../../components/ui/EmptyState";
 import { loadBalance } from "../../utils/calc";
 import { routineDefaults, initialRows, exerciseBank, rpeGrades } from "../../data/routine";
 import { coachMessages } from "../../data/user";
+import PageContainer from "../../components/layout/PageContainer";
+
 
 const nextId = (rows) => Math.max(0, ...rows.map((r) => r.id)) + 1;
 const coachNote = coachMessages.find((m) => m.page === "builder");
@@ -132,7 +134,7 @@ export default function RoutineBuilderPage() {
     : "";
 
   return (
-    <div className="space-y-8">
+    <PageContainer className="space-y-8">
       {/* Title + actions */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
@@ -222,6 +224,6 @@ export default function RoutineBuilderPage() {
       </div>
 
       <Toast message={message} />
-    </div>
+    </PageContainer>
   );
 }
