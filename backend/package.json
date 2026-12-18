@@ -1,0 +1,18 @@
+{
+  "name": "fit99-backend",
+  "version": "1.0.0",
+  "description": "Mock REST API for Fit 99 (json-server)",
+  "scripts": {
+    "seed": "node seed.js",
+    "reset": "node seed.js --force",
+    "prestart": "node seed.js",
+    "start": "json-server db.json --port 3001 --delay 600",
+    "start:fast": "json-server db.json --port 3001"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "json-server": "^0.17.4"
+  },
+  "private": true
+}

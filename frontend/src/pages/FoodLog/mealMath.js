@@ -16,6 +16,12 @@ export function sumItems(items) {
   );
 }
 
+// One decimal is enough for saved totals (avoids 536.49999999).
+export function roundTotals(totals) {
+  const round = (value) => Math.round(Number(value) * 10) / 10;
+  return { kcal: Math.round(totals.kcal), p: round(totals.p), c: round(totals.c), f: round(totals.f) };
+}
+
 export function macroSplit({ p, c, f }) {
   const energy = {
     p: p * KCAL_PER_GRAM.p,

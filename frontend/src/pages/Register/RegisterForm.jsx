@@ -6,10 +6,15 @@ import PasswordInput from "../../components/forms/PasswordInput";
 import PhoneInput from "../../components/forms/PhoneInput";
 import SelectField from "../../components/forms/SelectField";
 import TextInput from "../../components/forms/TextInput";
+import { useAuth } from "../../context/AuthContext";
 import { branches, goals, mobileNetworks } from "../../data/club";
+import { todayISO } from "../../utils/date";
 import { digitsOnly, firstErrorField, validateEmail, validatePasscode, validatePhone } from "../../utils/validation";
 
 const FIELD_ORDER = ["fullname", "phone", "email", "password", "confirm", "terms"];
+
+// Starting targets for a new member; they can change them on the Profile page.
+const DEFAULT_TARGETS = { kcal: 2200, protein: 150, carbs: 250, fats: 70, waterMl: 3000, weightKg: null };
 
 const EMPTY = {
   fullname: "",
@@ -24,8 +29,11 @@ const EMPTY = {
 
 export default function RegisterForm({ method }) {
   const navigate = useNavigate();
+  const { register } = useAuth();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const refs = {
     fullname: useRef(null),
     phone: useRef(null),
@@ -43,7 +51,8 @@ export default function RegisterForm({ method }) {
   function validate() {
     const found = {};
     if (values.fullname.trim().length < 3) found.fullname = "Enter your full name (at least 3 letters).";
-    if (method === "phone") found.phone = validatePhone(values.phone);
+    // Login uses the phone, so both methods ask for it.
+    found.phone = validatePhone(values.phone);
     if (method === "email") found.email = validateEmail(values.email);
     found.password = validatePasscode(values.password);
     if (!found.password && values.confirm !== values.password) found.confirm = "The two passcodes do not match.";
@@ -52,25 +61,53 @@ export default function RegisterForm({ method }) {
     return found;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const found = validate();
     setErrors(found);
+    setFormError("");
     const firstBad = firstErrorField(found, FIELD_ORDER);
     if (firstBad) {
       refs[firstBad].current?.focus();
       return;
     }
-    navigate("/login", {
-      state: {
-        registeredName: values.fullname.trim(),
-        phone: method === "phone" ? digitsOnly(values.phone) : "",
-      },
-    });
+
+    const phone = digitsOnly(values.phone);
+    setSubmitting(true);
+    try {
+      const created = await register({
+        name: values.fullname.trim(),
+        phone,
+        email: method === "email" ? values.email.trim() : "",
+        passcode: values.password,
+        goal: values.goal,
+        branch: values.branch,
+        plan: "Standard",
+        tier: "Member",
+        joined: todayISO(),
+        targets: DEFAULT_TARGETS,
+      });
+      navigate("/login", { state: { registeredName: created.name, phone } });
+    } catch (error) {
+      setSubmitting(false);
+      if (error.status === 409) {
+        setErrors({ phone: error.message });
+        refs.phone.current?.focus();
+      } else {
+        setFormError(error.message);
+      }
+    }
   }
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-5" aria-labelledby="register-title">
+      {formError && (
+        <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <span aria-hidden="true" className="material-symbols-outlined text-[20px]">cloud_off</span>
+          <span>{formError}</span>
+        </p>
+      )}
+
       <FormField id="fullname" label="Full Name" error={errors.fullname} tone="night">
         <TextInput
           ref={refs.fullname}
@@ -83,22 +120,22 @@ export default function RegisterForm({ method }) {
         />
       </FormField>
 
-      {method === "phone" ? (
-        <FormField
-          id="phone"
-          label="Egypt Registered Mobile Number"
-          hint={`${mobileNetworks} Format 10X XXX XXXX.`}
-          error={errors.phone}
-          tone="night"
-        >
-          <PhoneInput
-            ref={refs.phone}
-            name="phone"
-            value={values.phone}
-            onChange={(event) => update("phone", event.target.value)}
-          />
-        </FormField>
-      ) : (
+      <FormField
+        id="phone"
+        label="Egypt Registered Mobile Number"
+        hint={`${mobileNetworks} Format 10X XXX XXXX.`}
+        error={errors.phone}
+        tone="night"
+      >
+        <PhoneInput
+          ref={refs.phone}
+          name="phone"
+          value={values.phone}
+          onChange={(event) => update("phone", event.target.value)}
+        />
+      </FormField>
+
+      {method === "email" && (
         <FormField id="email" label="Member Portal Email Address" error={errors.email} tone="night">
           <TextInput
             ref={refs.email}
@@ -174,9 +211,10 @@ export default function RegisterForm({ method }) {
 
       <button
         type="submit"
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-ice via-ice-strong to-sky-600 px-6 py-4 font-headline text-base font-extrabold text-ink shadow-xl shadow-ice/20 transition-all duration-200 hover:from-ice-soft hover:to-ice-strong active:scale-[0.99]"
+        disabled={submitting}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-ice via-ice-strong to-sky-600 px-6 py-4 font-headline text-base font-extrabold text-ink shadow-xl shadow-ice/20 transition-all duration-200 hover:from-ice-soft hover:to-ice-strong active:scale-[0.99] disabled:opacity-70"
       >
-        <span>Claim Pass &amp; Activate Access</span>
+        <span>{submitting ? "Creating your pass…" : "Claim Pass & Activate Access"}</span>
         <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_forward</span>
       </button>
     </form>

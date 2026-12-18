@@ -30,6 +30,13 @@ export default function LoginPage() {
           </span>
         </div>
 
+        {state?.from && !newMember && (
+          <p role="status" className="flex items-start gap-2 rounded-xl border border-ice/30 bg-ice/10 px-4 py-3 text-sm text-ice-soft">
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">lock</span>
+            <span>Please sign in to open that page. You will go straight back to it.</span>
+          </p>
+        )}
+
         {newMember && (
           <p role="status" className="flex items-start gap-2 rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
             <span aria-hidden="true" className="material-symbols-outlined text-[20px]">task_alt</span>

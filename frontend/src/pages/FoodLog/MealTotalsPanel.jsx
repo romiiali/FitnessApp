@@ -7,7 +7,7 @@ const MACRO_ROWS = [
   { key: "f", label: "Healthy Fats", dot: "bg-violet-400", bar: "bg-violet-400", text: "text-violet-700 dark:text-violet-300" },
 ];
 
-export default function MealTotalsPanel({ totals, priorKcal, targetKcal, coachNote, itemCount, onSave }) {
+export default function MealTotalsPanel({ totals, priorKcal, targetKcal, coachNote, saving = false, saveLabel = "Save Food Entry", onSave, onDelete }) {
   const split = macroSplit(totals);
   const mealPct = percentOf(totals.kcal, targetKcal);
   const priorPct = Math.min(100, percentOf(priorKcal, targetKcal));
@@ -113,15 +113,26 @@ export default function MealTotalsPanel({ totals, priorKcal, targetKcal, coachNo
         <button
           type="button"
           onClick={onSave}
-          disabled={itemCount === 0}
+          disabled={saving}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3.5 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-base">check_circle</span>
-          <span>Save Food Entry ({formatNumber(totals.kcal, 0)} kcal)</span>
+          <span>{saving ? "Saving…" : `${saveLabel} (${formatNumber(totals.kcal, 0)} kcal)`}</span>
         </button>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={saving}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-300 px-6 py-3 text-xs font-bold uppercase tracking-wider text-rose-700 transition hover:bg-rose-50 disabled:opacity-60 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-base">delete</span>
+            <span>Delete Meal</span>
+          </button>
+        )}
         <p className="flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-sky-500" />
-          Saved on this device (localStorage)
+          Saved to your Fit 99 account
         </p>
       </div>
     </aside>

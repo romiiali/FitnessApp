@@ -1,16 +1,22 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import FormField from "../../components/forms/FormField";
 import PasswordInput from "../../components/forms/PasswordInput";
 import PhoneInput from "../../components/forms/PhoneInput";
 import SelectField from "../../components/forms/SelectField";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import { branches, demoAccounts, mobileNetworks } from "../../data/club";
-import { firstErrorField, validatePasscode, validatePhone } from "../../utils/validation";
+import { digitsOnly, firstErrorField, validatePasscode, validatePhone } from "../../utils/validation";
 
 const FIELD_ORDER = ["phone", "passcode"];
 
 export default function LoginForm({ initialPhone = "" }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
+  const { showToast } = useToast();
+  const [formError, setFormError] = useState("");
   const [values, setValues] = useState({ phone: initialPhone, passcode: "", branch: branches[0].id });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -27,16 +33,35 @@ export default function LoginForm({ initialPhone = "" }) {
     return { phone: validatePhone(data.phone), passcode: validatePasscode(data.passcode) };
   }
 
-  function signIn(data) {
+  // Where to go after signing in: the protected page that sent us here, or the dashboard.
+  const from = location.state?.from;
+  const destination = from ? `${from.pathname}${from.search || ""}` : "/dashboard";
+
+  async function signIn(data) {
     const found = validate(data);
     setErrors(found);
+    setFormError("");
     const firstBad = firstErrorField(found, FIELD_ORDER);
     if (firstBad) {
       refs[firstBad].current?.focus();
       return;
     }
+
     setSubmitting(true);
-    navigate("/dashboard");
+    try {
+      const user = await login(digitsOnly(data.phone), data.passcode);
+      showToast(`Welcome back, ${user.name.split(" ")[0]}.`);
+      navigate(destination, { replace: true });
+    } catch (error) {
+      setSubmitting(false);
+      if (error.status === 401) {
+        // Wrong phone or passcode: show it under the passcode field.
+        setErrors({ passcode: error.message });
+        refs.passcode.current?.focus();
+      } else {
+        setFormError(error.message);
+      }
+    }
   }
 
   function handleSubmit(event) {
@@ -53,6 +78,12 @@ export default function LoginForm({ initialPhone = "" }) {
   return (
     <>
       <form noValidate onSubmit={handleSubmit} className="space-y-4" aria-labelledby="login-title">
+        {formError && (
+          <p role="alert" className="flex items-start gap-2 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <span aria-hidden="true" className="material-symbols-outlined text-[20px]">cloud_off</span>
+            <span>{formError}</span>
+          </p>
+        )}
         <FormField
           id="login-phone"
           label="Egypt Registered Mobile Number"
@@ -99,7 +130,7 @@ export default function LoginForm({ initialPhone = "" }) {
             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-ice to-ice-strong py-3.5 font-headline text-sm font-black uppercase tracking-wider text-ink shadow-lg shadow-ice/20 transition-all hover:from-ice-soft hover:to-ice-strong disabled:opacity-70"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-xl">login</span>
-            <span>Authenticate &amp; Open Turnstile</span>
+            <span>{submitting ? "Checking…" : "Authenticate & Open Turnstile"}</span>
           </button>
         </div>
       </form>
@@ -111,6 +142,7 @@ export default function LoginForm({ initialPhone = "" }) {
             <button
               key={account.label}
               type="button"
+              disabled={submitting}
               onClick={() => signInAsDemo(account)}
               className="rounded-lg border border-night-line bg-night-input px-3 py-1.5 font-semibold text-ice-soft transition hover:border-ice"
             >

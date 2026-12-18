@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-export default function FoodLogHeader() {
+export default function FoodLogHeader({ editing = false }) {
   return (
     <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
       <div>
@@ -14,7 +14,7 @@ export default function FoodLogHeader() {
             <li aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</li>
             <li>Daily Protocol</li>
             <li aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</li>
-            <li aria-current="page" className="font-semibold text-slate-800 dark:text-slate-100">Log Food &amp; Meal</li>
+            <li aria-current="page" className="font-semibold text-slate-800 dark:text-slate-100">{editing ? "Edit Meal" : "Log Food & Meal"}</li>
           </ol>
         </nav>
         <div className="flex items-center gap-3">
@@ -23,10 +23,12 @@ export default function FoodLogHeader() {
           </span>
           <div>
             <h1 id="food-log-title" className="font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Log Food &amp; Nutrition Entry
+              {editing ? "Edit Meal Entry" : "Log Food & Nutrition Entry"}
             </h1>
             <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300 sm:text-sm">
-              Record meal components and portion sizes, and see live calorie and macronutrient totals.
+              {editing
+                ? "Change the items, time or date of this meal, then save your changes."
+                : "Record meal components and portion sizes, and see live calorie and macronutrient totals."}
             </p>
           </div>
         </div>

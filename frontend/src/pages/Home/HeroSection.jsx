@@ -1,7 +1,13 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import TelemetryPanel from "./TelemetryPanel";
 
+// Signed-out visitors are sent to Register instead of a page they cannot open yet.
+const SIGNED_OUT_CTA = { label: "Claim Your Free Pass", to: "/register", icon: "badge" };
+
 export default function HeroSection({ hero, telemetry }) {
+  const { user } = useAuth();
+  const primaryCta = user ? hero.primaryCta : SIGNED_OUT_CTA;
   return (
     <section aria-labelledby="hero-title" className="relative w-full overflow-hidden px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-7xl flex-col items-center text-center">
@@ -23,11 +29,11 @@ export default function HeroSection({ hero, telemetry }) {
 
         <div className="mb-12 flex w-full flex-col items-center gap-4 sm:w-auto sm:flex-row">
           <Link
-            to={hero.primaryCta.to}
+            to={primaryCta.to}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-8 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-brand-strong sm:w-auto"
           >
-            <span>{hero.primaryCta.label}</span>
-            <span aria-hidden="true" className="material-symbols-outlined text-lg">{hero.primaryCta.icon}</span>
+            <span>{primaryCta.label}</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-lg">{primaryCta.icon}</span>
           </Link>
           <Link
             to={hero.secondaryCta.to}

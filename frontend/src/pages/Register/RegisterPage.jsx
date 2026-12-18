@@ -4,7 +4,6 @@ import AuthTabs from "../../components/layout/AuthTabs";
 import usePageTitle from "../../hooks/usePageTitle";
 import AuthIntro from "../Login/AuthIntro";
 import SecurityBadge from "../Login/SecurityBadge";
-import InstantSignup from "./InstantSignup";
 import MethodToggle from "./MethodToggle";
 import RegisterForm from "./RegisterForm";
 
@@ -30,7 +29,6 @@ export default function RegisterPage() {
 
         <SecurityBadge text="Protected by 256-bit TLS encrypted gate tokens" tag="Instant Gate Pass" tagIcon="nfc" />
         <RegisterForm method={method} />
-        <InstantSignup />
 
         <p className="border-t border-night-line/60 pt-6 text-center text-xs text-mist">
           Already a member?{" "}

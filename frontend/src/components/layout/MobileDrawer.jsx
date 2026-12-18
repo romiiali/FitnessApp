@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
-import { GATE_LINK, NAV_LINKS } from "../../constants/navLinks";
-import { user } from "../../data/user";
+import { AUTH_LINKS, GATE_LINK, NAV_LINKS } from "../../constants/navLinks";
+import { useAuth } from "../../context/AuthContext";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function MobileDrawer({ id, open, onClose, isDark, onToggleTheme }) {
+export default function MobileDrawer({ id, open, onClose, isDark, onToggleTheme, onLogout }) {
+  const { user } = useAuth();
   const panelRef = useRef(null);
   const closeRef = useRef(null);
 
@@ -118,9 +119,35 @@ export default function MobileDrawer({ id, open, onClose, isDark, onToggleTheme 
             <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{GATE_LINK.icon}</span>
             {GATE_LINK.label}
           </NavLink>
-          <p className="text-center text-xs text-slate-600 dark:text-slate-400">
-            Signed in as <strong className="text-slate-900 dark:text-white">{user.name}</strong>
-          </p>
+          {user ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Signed in as <strong className="text-slate-900 dark:text-white">{user.name}</strong>
+              </p>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-sky-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-sky-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[18px]">logout</span>
+                Log out
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {AUTH_LINKS.map((link) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  onClick={onClose}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-sky-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{link.icon}</span>
+                  {link.label}
+                </NavLink>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
