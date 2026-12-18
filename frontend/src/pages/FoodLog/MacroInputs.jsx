@@ -8,7 +8,7 @@ const MACROS = [
   { key: "fiber", label: "Dietary Fiber", icon: "grass" },
 ];
 
-export default function MacroInputs({ values, onChange }) {
+export default function MacroInputs({ values, errors = {}, onChange }) {
   const unit = <span className="pl-2 text-[11px] font-semibold text-slate-600 dark:text-slate-400">g</span>;
 
   return (
@@ -18,7 +18,7 @@ export default function MacroInputs({ values, onChange }) {
       </legend>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {MACROS.map((macro) => (
-          <FormField key={macro.key} id={`macro-${macro.key}`} label={macro.label}>
+          <FormField key={macro.key} id={`macro-${macro.key}`} label={macro.label} error={errors[macro.key]}>
             <TextInput
               type="number"
               min="0"

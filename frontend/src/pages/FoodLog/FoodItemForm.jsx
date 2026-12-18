@@ -104,7 +104,7 @@ export default function FoodItemForm({ draft, errors, editing, nameRef, onChange
         </FormField>
       </div>
 
-      <MacroInputs values={draft} onChange={onChange} />
+      <MacroInputs values={draft} errors={errors} onChange={onChange} />
 
       <FormField id="meal-notes" label="Meal Notes & Cooking Preparation">
         <TextArea
