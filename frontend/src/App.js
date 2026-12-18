@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
 import AuthLayout from "./components/layout/AuthLayout";
+import ProtectedRoute from "./components/layout/ProtectedRoute";
 import HomePage from "./pages/Home/HomePage";
 import LoginPage from "./pages/Login/LoginPage";
 import RegisterPage from "./pages/Register/RegisterPage";
@@ -23,13 +24,19 @@ function App() {
 
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/exercises" element={<ExercisesPage />} />
-        <Route path="/exercises/:id" element={<ExerciseDetailPage />} />
-        <Route path="/routine-builder" element={<RoutineBuilderPage />} />
-        <Route path="/nutrition" element={<NutritionPage />} />
-        <Route path="/food-log" element={<FoodLogPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+
+        {/* Member pages: signed-out visitors are sent to /login */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/exercises" element={<ExercisesPage />} />
+          <Route path="/exercises/:id" element={<ExerciseDetailPage />} />
+          <Route path="/routine-builder" element={<RoutineBuilderPage />} />
+          <Route path="/nutrition" element={<NutritionPage />} />
+          <Route path="/food-log" element={<FoodLogPage />} />
+          <Route path="/food-log/:id/edit" element={<FoodLogPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { GATE_LINK, NAV_LINKS } from "../../constants/navLinks";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 import useTheme from "../../hooks/useTheme";
 import Logo from "./Logo";
 import MobileDrawer from "./MobileDrawer";
@@ -13,6 +15,15 @@ export default function Navbar() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const { showToast } = useToast();
+
+  const handleLogout = useCallback(() => {
+    logout();
+    showToast("You are signed out.", "info");
+    navigate("/");
+  }, [logout, showToast, navigate]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -69,6 +80,17 @@ export default function Navbar() {
 
             <span aria-hidden="true" className="hidden h-6 w-px bg-sky-200 dark:bg-slate-700 sm:block" />
             <UserChip />
+            {user && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Log out"
+                title="Log out"
+                className="hidden rounded-full p-2 text-slate-600 transition-colors hover:bg-sky-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white sm:block"
+              >
+                <span aria-hidden="true" className="material-symbols-outlined text-[20px]">logout</span>
+              </button>
+            )}
 
             <button
               ref={menuButtonRef}
@@ -90,6 +112,7 @@ export default function Navbar() {
         onClose={closeDrawer}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        onLogout={handleLogout}
       />
     </>
   );
