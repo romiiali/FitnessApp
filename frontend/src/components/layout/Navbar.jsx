@@ -43,7 +43,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-sky-200/70 bg-white/80 shadow-[0_4px_20px_rgba(186,230,253,0.35)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/80 dark:shadow-none">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-sky-200/70 bg-white/95 shadow-[0_4px_20px_rgba(186,230,253,0.35)] backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-none">
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <Logo />
