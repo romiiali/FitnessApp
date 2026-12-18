@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import useLocalStorage from "../../hooks/useLocalStorage";
 import useToast from "../../hooks/useToast";
 import Toast from "../../components/ui/Toast";
+import Breadcrumbs from "../../components/layout/Breadcrumbs";
 import CoachNote from "../../components/data-display/CoachNote";
 import RoutineMetaForm from "./RoutineMetaForm";
 import RoutineMatrix from "./RoutineMatrix";
@@ -138,13 +139,10 @@ export default function RoutineBuilderPage() {
       {/* Title + actions */}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <nav aria-label="Breadcrumb" className="mb-1 flex items-center gap-1.5 text-xs text-slate-400">
-            <a className="transition-colors hover:text-sky-600" href="/exercises">Workouts</a>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span>Custom Builder</span>
-            <span aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="font-semibold text-slate-800">Log &amp; Build Workout</span>
-          </nav>
+          <Breadcrumbs
+            className="mb-1"
+            items={[{ label: "Workouts", to: "/exercises" }, { label: "Custom Builder" }, { label: "Log & Build Workout" }]}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-headline text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Log &amp; Build Workout

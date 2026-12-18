@@ -1,22 +1,18 @@
 import { Link } from "react-router-dom";
+import Breadcrumbs from "../../components/layout/Breadcrumbs";
 
 export default function FoodLogHeader({ editing = false }) {
   return (
     <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
       <div>
-        <nav aria-label="Breadcrumb" className="mb-1">
-          <ol className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-            <li>
-              <Link to="/nutrition" className="underline-offset-2 transition-colors hover:text-brand hover:underline dark:hover:text-ice">
-                Nutrition
-              </Link>
-            </li>
-            <li aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</li>
-            <li>Daily Protocol</li>
-            <li aria-hidden="true" className="material-symbols-outlined text-[14px]">chevron_right</li>
-            <li aria-current="page" className="font-semibold text-slate-800 dark:text-slate-100">{editing ? "Edit Meal" : "Log Food & Meal"}</li>
-          </ol>
-        </nav>
+        <Breadcrumbs
+          className="mb-1"
+          items={[
+            { label: "Nutrition", to: "/nutrition" },
+            { label: "Daily Protocol" },
+            { label: editing ? "Edit Meal" : "Log Food & Meal" },
+          ]}
+        />
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-brand shadow-sm dark:bg-slate-800 dark:text-ice">
             <span aria-hidden="true" className="material-symbols-outlined text-2xl">restaurant</span>
