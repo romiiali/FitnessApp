@@ -2,11 +2,13 @@ import { useState } from "react";
 import PageContainer from "../../components/layout/PageContainer";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import StatCard from "../../components/data-display/StatCard";
+import ChartCard from "../../components/charts/ChartCard";
+import WeightTrendLine from "../../components/charts/WeightTrendLine";
 import ProfileIdentityCard from "./ProfileIdentityCard";
 import PRList from "./PRList";
 import MeasurementGrid from "./MeasurementGrid";
 import ConsistencySummary from "./ConsistencySummary";
-import { biometrics, inbodyScan } from "../../data/user";
+import { biometrics, inbodyScan, weightHistory, targetWeight } from "../../data/user";
 
 const ranges = ["30 Days", "90 Days", "Yearly"];
 
@@ -66,18 +68,16 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      {/* Weight trend chart goes here (WeightTrendLine) */}
-      <section className="rounded-2xl border border-sky-200/70 bg-white/85 p-6 shadow-sm backdrop-blur-xl lg:p-7">
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-sky-700">insights</span>
-          <h2 className="font-headline text-lg font-bold text-slate-900">
-            InBody 770 Telemetry · Historical Composition
-          </h2>
-        </div>
-        <p className="mt-0.5 text-xs text-slate-500">
-          Chart coming next. Latest scan: {inbodyScan.date} · BMI {inbodyScan.bmi} {inbodyScan.bmiLabel}
-        </p>
-      </section>
+      <ChartCard
+        title="InBody 770 Telemetry · Historical Composition"
+        subtitle={`Weight trend vs target trajectory · Latest scan ${inbodyScan.date} · BMI ${inbodyScan.bmi} ${inbodyScan.bmiLabel}`}
+        legend={[
+          { label: "Weight (kg)", color: "#0284c7" },
+          { label: "Body Fat %", color: "#38bdf8" },
+        ]}
+      >
+        <WeightTrendLine data={weightHistory} target={targetWeight} />
+      </ChartCard>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <PRList />
