@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import useFetch from "../../hooks/useFetch";
 import { getRoutine, createRoutine, updateRoutine } from "../../services/routineService";
+import { createWorkoutLog } from "../../services/workoutLogService";
 import Skeleton from "../../components/ui/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
@@ -12,8 +13,10 @@ import RoutineMetaForm from "./RoutineMetaForm";
 import RoutineMatrix from "./RoutineMatrix";
 import SetLogger from "./SetLogger";
 import SessionAnalytics from "./SessionAnalytics";
+import LiveChecklist from "./LiveChecklist";
 import EmptyState from "../../components/ui/EmptyState";
-import { loadBalance, repsAverage } from "../../utils/calc";
+import { loadBalance, repsAverage, estimateCalories } from "../../utils/calc";
+import { todayISO } from "../../utils/date";
 import { routineDefaults, exerciseBank, rpeGrades } from "../../data/routine";
 import { coachMessages } from "../../data/user";
 import PageContainer from "../../components/layout/PageContainer";
@@ -21,6 +24,26 @@ import PageContainer from "../../components/layout/PageContainer";
 const nextId = (rows) => Math.max(0, ...rows.map((r) => r.id)) + 1;
 const coachNote = coachMessages.find((m) => m.page === "builder");
 const emptyMeta = { ...routineDefaults, title: "", muscles: [] };
+const emptyLive = { startedAt: null, done: {} };
+
+// The running session lives in localStorage (with the user id) so a refresh in the gym loses nothing.
+function readLive(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeLive(key, value) {
+  try {
+    if (value.startedAt) localStorage.setItem(key, JSON.stringify(value));
+    else localStorage.removeItem(key);
+  } catch (error) {
+    // Storage blocked: the session simply ends on refresh.
+  }
+}
 
 // API row -> shape the old matrix understands
 const fromApiRow = (r) => ({
@@ -61,6 +84,7 @@ export default function RoutineBuilderPage() {
   const [rows, setRows] = useState([]);
   const [history, setHistory] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [errors, setErrors] = useState([]);
 
   // Snapshot of what is saved on the server (or the empty start for /new)
@@ -85,6 +109,19 @@ export default function RoutineBuilderPage() {
     },
     [id]
   );
+
+  // Live session (saved in the browser)
+  const liveKey = `fit99-live-${user.id}-${id || "new"}`;
+  const [live, setLive] = useState(() => readLive(liveKey) || emptyLive);
+
+  useEffect(() => {
+    setLive(readLive(liveKey) || emptyLive);
+  }, [liveKey]);
+
+  const updateLive = (next) => {
+    setLive(next);
+    writeLive(liveKey, next);
+  };
 
   // Only for this visit
   const [session, setSession] = useState([]);
@@ -146,7 +183,86 @@ export default function RoutineBuilderPage() {
     showToast(`${item.name} added`);
   };
 
-  // ---- Set logging ----
+  // ---- Live session: checkboxes ----
+  const markDone = (row, number, values) => {
+    const key = `${row.id}-${number}`;
+    updateLive({
+      startedAt: live.startedAt || new Date().toISOString(),
+      done: {
+        ...live.done,
+        [key]: values || { load: Number(row.load), reps: Math.round(repsAverage(row.reps)) },
+      },
+    });
+  };
+
+  const toggleSet = (row, number) => {
+    const key = `${row.id}-${number}`;
+    if (live.done[key]) {
+      const { [key]: removed, ...rest } = live.done;
+      updateLive({ ...live, done: rest });
+    } else {
+      markDone(row, number);
+    }
+  };
+
+  const discardSession = () => updateLive(emptyLive);
+
+  const startLogging = () => {
+    if (!live.startedAt) updateLive({ ...live, startedAt: new Date().toISOString() });
+    document.getElementById("live-session")?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const finishWorkout = async () => {
+    const sets = [];
+    rows.forEach((row) => {
+      for (let number = 1; number <= Number(row.sets); number += 1) {
+        const doneSet = live.done[`${row.id}-${number}`];
+        if (doneSet) {
+          sets.push({
+            exerciseId: row.exerciseId ?? null,
+            name: row.name,
+            muscleGroup: row.muscleGroup || row.muscle || "",
+            load: doneSet.load,
+            reps: doneSet.reps,
+            rpe: Number(row.rpe),
+          });
+        }
+      }
+    });
+
+    if (sets.length === 0) {
+      showToast("Complete at least one set first.", "error");
+      return;
+    }
+
+    const minutes = Math.round((Date.now() - new Date(live.startedAt).getTime()) / 60000);
+    const durationMin = Math.max(1, minutes);
+    const weightKg = user.targets?.weightKg || 75;
+
+    // Only the routine title is copied, never a routineId (deleting a routine would delete the log).
+    const log = {
+      userId: user.id,
+      date: todayISO(),
+      title: meta.title.trim() || "Untitled workout",
+      durationMin,
+      calories: estimateCalories(durationMin, weightKg),
+      sets,
+    };
+
+    setFinishing(true);
+    try {
+      await createWorkoutLog(log);
+      updateLive(emptyLive);
+      showToast("Workout saved", "success");
+      navigate("/dashboard");
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setFinishing(false);
+    }
+  };
+
+  // ---- Set logging (SetLogger) ----
   const recordSet = (data, skipped) => {
     const entry = {
       rowId: activeRow.id,
@@ -161,6 +277,11 @@ export default function RoutineBuilderPage() {
     if (!skipped) {
       setHistory([...history, { ...entry, date: new Date().toISOString() }]);
       if (autoRest) setRestLeft(activeRow.rest);
+      // A set logged here also ticks its checkbox.
+      markDone(activeRow, setNumber, {
+        load: Number(data.load) || Number(activeRow.load),
+        reps: Number(data.reps) || Math.round(repsAverage(activeRow.reps)),
+      });
     }
 
     const doneForRow = nextSession.filter((s) => s.rowId === activeRow.id).length;
@@ -229,9 +350,6 @@ export default function RoutineBuilderPage() {
       setSaving(false);
     }
   };
-
-  const startLogging = () =>
-    document.getElementById("logger")?.scrollIntoView({ behavior: "smooth" });
 
   const lastLogged = last
     ? last.skipped
@@ -362,6 +480,18 @@ export default function RoutineBuilderPage() {
           )}
         </aside>
       </div>
+
+      {rows.length > 0 && (
+        <LiveChecklist
+          rows={rows}
+          done={live.done}
+          startedAt={live.startedAt}
+          finishing={finishing}
+          onToggle={toggleSet}
+          onFinish={finishWorkout}
+          onDiscard={discardSession}
+        />
+      )}
     </PageContainer>
   );
 }

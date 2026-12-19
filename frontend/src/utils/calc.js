@@ -43,6 +43,7 @@ export function rpeClasses(rpe) {
   if (rpe >= 8) return "bg-amber-100 text-amber-800 border-amber-200";
   return "bg-emerald-100 text-emerald-800 border-emerald-200";
 }
+
 // Share of planned sets per muscle group, biggest first.
 // Returns [{ group: "chest", percent: 41 }, ...]
 export function fatigueDistribution(rows) {
@@ -63,7 +64,13 @@ export function loadBalance(rows) {
   if (dist.length === 0) return "No movements yet";
   return dist[0].percent > 50 ? "Heavy on one muscle group" : "Balanced Load";
 }
+
 // 146, 180 -> 81
 export function percentOf(consumed, target) {
   return target === 0 ? 0 : Math.round((consumed / target) * 100);
+}
+
+// Estimated calories burned: 6 (MET) x body weight in kg x hours.
+export function estimateCalories(durationMin, weightKg) {
+  return Math.round(6 * Number(weightKg) * (Number(durationMin) / 60));
 }
