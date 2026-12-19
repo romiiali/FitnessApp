@@ -19,7 +19,7 @@ export default function FilterChips({ options, value, onChange, multiple = false
           className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition ${
             isActive(item.value)
               ? "bg-sky-700 text-white shadow-sm"
-              : "border border-sky-200 bg-white text-slate-600 hover:text-slate-900"
+              : "border border-sky-200 bg-white text-slate-600 hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:text-white"
           }`}
         >
           {item.label}

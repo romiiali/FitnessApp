@@ -8,7 +8,7 @@ export default function RoutineHeader({ routine }) {
       breadcrumbs={[{ label: "Workouts", to: "/exercises" }, { label: routine.title }]}
       eyebrow={routine.week || routine.category}
       icon="fitness_center"
-      title={routine.title}
+      title={routine.routineTitle || routine.title}
       subtitle={`${routine.coach} · ${routine.duration} min${routine.kcal ? ` · ${routine.kcal} kcal` : ""}`}
       actions={<Button size="lg" icon="play_arrow" to="/routine-builder">Start Workout</Button>}
     >

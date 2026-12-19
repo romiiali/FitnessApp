@@ -2,7 +2,7 @@ import { useState } from "react";
 import ChartCard from "../../components/charts/ChartCard";
 import WeeklyBarChart from "../../components/charts/WeeklyBarChart";
 import FilterChips from "../../components/ui/FilterChips";
-import { weeklyActivity } from "../../data/weeklyStats";
+import { useTheme } from "../../context/ThemeContext";
 
 const metrics = {
   tonnage: { label: "Tonnage", unit: "t" },
@@ -10,17 +10,23 @@ const metrics = {
   calories: { label: "Calories", unit: "kcal" },
 };
 
-const focusColors = { upper: "#0ea5e9", lower: "#06b6d4", rest: "#cbd5e1", planned: "#e2e8f0" };
+const FOCUS_COLORS = {
+  light: { upper: "#0ea5e9", lower: "#06b6d4", rest: "#cbd5e1" },
+  dark: { upper: "#38bdf8", lower: "#22d3ee", rest: "#334155" },
+};
 
-export default function WeeklyActivity() {
+// data: the last 7 days from utils/stats weeklyActivity
+export default function WeeklyActivity({ data }) {
   const [metric, setMetric] = useState("tonnage");
+  const { isDark } = useTheme();
+  const focusColors = FOCUS_COLORS[isDark ? "dark" : "light"];
   const { unit } = metrics[metric];
-  const total = Math.round(weeklyActivity.reduce((sum, d) => sum + d[metric], 0) * 10) / 10;
+  const total = Math.round(data.reduce((sum, d) => sum + d[metric], 0) * 10) / 10;
 
   return (
     <ChartCard
       title="Weekly Activity"
-      subtitle={`Total this week: ${total} ${unit}`}
+      subtitle={`Last 7 days: ${total} ${unit}`}
       legend={[
         { label: "Upper Focus", color: focusColors.upper },
         { label: "Lower Focus", color: focusColors.lower },
@@ -34,7 +40,7 @@ export default function WeeklyActivity() {
         />
       }
     >
-      <WeeklyBarChart data={weeklyActivity} dataKey={metric} unit={unit} colors={focusColors} />
+      <WeeklyBarChart data={data} dataKey={metric} unit={unit} colors={focusColors} />
     </ChartCard>
   );
 }

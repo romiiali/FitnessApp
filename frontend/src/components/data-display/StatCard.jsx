@@ -22,10 +22,10 @@ export default function StatCard({
 }) {
   return (
     <div
-      className={`flex flex-col justify-between rounded-2xl border border-sky-200/70 bg-white/85 p-5 shadow-sm backdrop-blur-xl ${className}`}
+      className={`flex flex-col justify-between rounded-2xl border border-sky-200/70 bg-white/85 p-5 dark:border-slate-700 dark:bg-slate-900/85 shadow-sm backdrop-blur-xl ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">{label}</span>
         {badge && (
           <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeTones[badgeTone]}`}>
             {badge}
@@ -36,17 +36,17 @@ export default function StatCard({
       <div className="my-3">
         <div className="flex items-baseline gap-1">
           <span
-            className={`font-headline text-3xl font-extrabold ${highlight ? "text-sky-700" : "text-slate-900"}`}
+            className={`font-headline text-3xl font-extrabold ${highlight ? "text-sky-700 dark:text-ice" : "text-slate-900 dark:text-white"}`}
           >
             {value}
           </span>
-          {unit && <span className="text-sm font-semibold text-slate-400">{unit}</span>}
+          {unit && <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">{unit}</span>}
         </div>
-        {note && <p className="mt-1 text-xs text-slate-500">{note}</p>}
+        {note && <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{note}</p>}
       </div>
 
       {progress !== undefined && (
-        <ProgressBar value={progress} label={`${label} progress`} color={progressColor} className="bg-sky-100" />
+        <ProgressBar value={progress} label={`${label} progress`} color={progressColor} className="bg-sky-100 dark:bg-slate-700" />
       )}
     </div>
   );

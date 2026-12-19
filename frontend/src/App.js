@@ -8,6 +8,8 @@ import RegisterPage from "./pages/Register/RegisterPage";
 import DashboardPage from "./pages/Dashboard/DashboardPage";
 import ExercisesPage from "./pages/Exercises/ExercisesPage";
 import ExerciseDetailPage from "./pages/ExerciseDetail/ExerciseDetailPage";
+import ExerciseFormPage from "./pages/ExerciseForm/ExerciseFormPage";
+import ProgramDetailPage from "./pages/ProgramDetail/ProgramDetailPage";
 import RoutineBuilderPage from "./pages/RoutineBuilder/RoutineBuilderPage";
 import NutritionPage from "./pages/Nutrition/NutritionPage";
 import FoodLogPage from "./pages/FoodLog/FoodLogPage";
@@ -29,7 +31,10 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/exercises" element={<ExercisesPage />} />
+          <Route path="/exercises/new" element={<ExerciseFormPage />} />
           <Route path="/exercises/:id" element={<ExerciseDetailPage />} />
+          <Route path="/exercises/:id/edit" element={<ExerciseFormPage />} />
+          <Route path="/programs/:id" element={<ProgramDetailPage />} />
           <Route path="/routine-builder" element={<RoutineBuilderPage />} />
           <Route path="/nutrition" element={<NutritionPage />} />
           <Route path="/food-log" element={<FoodLogPage />} />

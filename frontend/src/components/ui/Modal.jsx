@@ -46,10 +46,10 @@ export default function Modal({ open, onClose, title, children, footer }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="relative w-full max-w-md rounded-2xl border border-sky-100 bg-white shadow-2xl"
+        className="relative w-full max-w-md rounded-2xl border border-sky-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
       >
-        <div className="flex items-center justify-between border-b border-sky-100 p-5">
-          <h2 id="modal-title" className="font-headline text-lg font-bold text-slate-900">{title}</h2>
+        <div className="flex items-center justify-between border-b border-sky-100 p-5 dark:border-slate-700">
+          <h2 id="modal-title" className="font-headline text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
           <IconButton icon="close" label="Close dialog" onClick={onClose} />
         </div>
         <div className="p-5">{children}</div>
