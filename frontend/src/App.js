@@ -11,6 +11,7 @@ import ExerciseDetailPage from "./pages/ExerciseDetail/ExerciseDetailPage";
 import ExerciseFormPage from "./pages/ExerciseForm/ExerciseFormPage";
 import ProgramDetailPage from "./pages/ProgramDetail/ProgramDetailPage";
 import RoutineBuilderPage from "./pages/RoutineBuilder/RoutineBuilderPage";
+import RoutinesListPage from "./pages/RoutineBuilder/RoutinesListPage";
 import NutritionPage from "./pages/Nutrition/NutritionPage";
 import FoodLogPage from "./pages/FoodLog/FoodLogPage";
 import ProfilePage from "./pages/Profile/ProfilePage";
@@ -35,7 +36,9 @@ function App() {
           <Route path="/exercises/:id" element={<ExerciseDetailPage />} />
           <Route path="/exercises/:id/edit" element={<ExerciseFormPage />} />
           <Route path="/programs/:id" element={<ProgramDetailPage />} />
-          <Route path="/routine-builder" element={<RoutineBuilderPage />} />
+          <Route path="/routine-builder" element={<RoutinesListPage />} />
+          <Route path="/routine-builder/new" element={<RoutineBuilderPage />} />
+          <Route path="/routine-builder/:id" element={<RoutineBuilderPage />} />
           <Route path="/nutrition" element={<NutritionPage />} />
           <Route path="/food-log" element={<FoodLogPage />} />
           <Route path="/food-log/:id/edit" element={<FoodLogPage />} />
