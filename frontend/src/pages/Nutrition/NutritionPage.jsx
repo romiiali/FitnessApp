@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import useFetch from "../../hooks/useFetch";
-import { listMealsByDate, listMealsInRange } from "../../services/mealService";
+import { deleteMeal, listMealsByDate, listMealsInRange, updateMeal } from "../../services/mealService";
 import { addHydration, deleteHydration, listHydrationByDate } from "../../services/hydrationService";
 import { todayISO, daysAgoISO } from "../../utils/date";
 import { averagePercent, sumLogged, toCardMeal, weekCompliance } from "../../utils/nutrition";
@@ -12,6 +12,7 @@ import SegmentedControl from "../../components/ui/SegmentedControl";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import Skeleton from "../../components/ui/Skeleton";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import MacroCard from "./MacroCard";
 import EnergyCard from "./EnergyCard";
 import MealCard from "./MealCard";
@@ -28,8 +29,11 @@ const filters = {
 export default function NutritionPage() {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState("All");
   const [waterBusy, setWaterBusy] = useState(false);
+  const [mealBusy, setMealBusy] = useState(false);
+  const [mealToDelete, setMealToDelete] = useState(null);
   const today = todayISO();
   const targets = user.targets;
 
@@ -59,6 +63,40 @@ export default function NutritionPage() {
   const undoWater = () => {
     const last = water.data[water.data.length - 1];
     if (last) changeWater(() => deleteHydration(last.id), "Last entry removed");
+  };
+
+  // Meals changed: reload the day and the 7-day chart.
+  const refreshMeals = () => {
+    meals.refetch();
+    week.refetch();
+  };
+
+  // planned -> logged, so it counts in the cards and the chart
+  const confirmMeal = async (meal) => {
+    setMealBusy(true);
+    try {
+      await updateMeal(meal.id, { status: "logged" });
+      showToast("Meal confirmed", "success");
+      refreshMeals();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setMealBusy(false);
+    }
+  };
+
+  const removeMeal = async () => {
+    setMealBusy(true);
+    try {
+      await deleteMeal(mealToDelete.id);
+      showToast("Meal deleted", "success");
+      setMealToDelete(null);
+      refreshMeals();
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setMealBusy(false);
+    }
   };
 
   if (meals.loading && !meals.data) {
@@ -101,10 +139,10 @@ export default function NutritionPage() {
             <span aria-hidden="true" className="material-symbols-outlined text-[26px]">nutrition</span>
           </div>
           <div>
-            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            <h1 className="font-headline text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
               Nutrition &amp; Meal Planner
             </h1>
-            <p className="mt-0.5 text-sm font-medium text-slate-500">
+            <p className="mt-0.5 text-sm font-medium text-slate-500 dark:text-slate-400">
               Metabolic telemetry, adaptive macronutrient splits, and AI-synced meal protocols.
             </p>
           </div>
@@ -127,10 +165,10 @@ export default function NutritionPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <section className="space-y-4 lg:col-span-7">
-          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-sky-100 bg-white/70 p-3 sm:flex-row sm:items-center sm:px-4">
+          <div className="flex flex-col justify-between gap-3 rounded-2xl border border-sky-100 bg-white/70 p-3 dark:border-slate-700 dark:bg-slate-900/70 sm:flex-row sm:items-center sm:px-4">
             <div className="flex items-center gap-2">
-              <h2 className="font-headline text-lg font-bold text-slate-900">Today's Meal Protocol</h2>
-              <span className="rounded-full border border-sky-200 bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-700">
+              <h2 className="font-headline text-lg font-bold text-slate-900 dark:text-white">Today's Meal Protocol</h2>
+              <span className="rounded-full border border-sky-200 bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-700 dark:border-sky-800 dark:bg-sky-900/40 dark:text-sky-200">
                 {todaysMeals.length} meals
               </span>
             </div>
@@ -144,17 +182,25 @@ export default function NutritionPage() {
               icon="restaurant"
               message="No meals logged today yet."
               actionLabel="Log your first meal"
-              onAction={() => window.location.assign("/food-log")}
+              onAction={() => navigate("/food-log")}
             />
           ) : visible.length === 0 ? (
             <EmptyState icon="restaurant" message="No meals match this filter." />
           ) : (
-            visible.map((meal) => <MealCard key={meal.id} meal={meal} />)
+            visible.map((meal) => (
+              <MealCard
+                key={meal.id}
+                meal={meal}
+                busy={mealBusy}
+                onConfirm={confirmMeal}
+                onDelete={setMealToDelete}
+              />
+            ))
           )}
 
           <Link
             to="/food-log"
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sky-300 bg-white/60 px-4 py-3.5 text-xs font-bold text-sky-700 transition-all hover:border-sky-500 hover:bg-white"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sky-300 bg-white/60 px-4 py-3.5 text-xs font-bold text-sky-700 transition-all hover:border-sky-500 hover:bg-white dark:border-sky-800 dark:bg-slate-900/60 dark:text-ice dark:hover:bg-slate-900"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add_circle</span>
             Open Food Log &amp; Ingredient Breakdown
@@ -185,15 +231,24 @@ export default function NutritionPage() {
             <ComplianceChart days={days} average={averagePercent(days)} />
           )}
 
-          <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-gradient-to-tr from-sky-50 to-cyan-50 p-5 shadow-sm">
+          <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-gradient-to-tr from-sky-50 to-cyan-50 p-5 shadow-sm dark:border-slate-700 dark:from-slate-900 dark:to-slate-800">
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-lg text-sky-700">psychology</span>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800">{nutritionCoachNote.title}</h2>
+              <span aria-hidden="true" className="material-symbols-outlined text-lg text-sky-700 dark:text-ice">psychology</span>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">{nutritionCoachNote.title}</h2>
             </div>
-            <p className="text-xs leading-relaxed text-slate-600">“{nutritionCoachNote.text}”</p>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">“{nutritionCoachNote.text}”</p>
           </div>
         </section>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(mealToDelete)}
+        title="Delete meal?"
+        message={`${mealToDelete?.window || "This meal"} at ${mealToDelete?.time || ""} will be deleted for good.`}
+        busy={mealBusy}
+        onConfirm={removeMeal}
+        onCancel={() => setMealToDelete(null)}
+      />
     </PageContainer>
   );
 }
