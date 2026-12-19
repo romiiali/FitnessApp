@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
-import useLocalStorage from "../../hooks/useLocalStorage";
-import useToast from "../../hooks/useToast";
-import Toast from "../../components/ui/Toast";
+import { useParams } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import useFetch from "../../hooks/useFetch";
+import { getRoutine } from "../../services/routineService";
+import Skeleton from "../../components/ui/Skeleton";
+import ErrorState from "../../components/ui/ErrorState";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
 import CoachNote from "../../components/data-display/CoachNote";
 import RoutineMetaForm from "./RoutineMetaForm";
@@ -10,27 +14,60 @@ import SetLogger from "./SetLogger";
 import SessionAnalytics from "./SessionAnalytics";
 import EmptyState from "../../components/ui/EmptyState";
 import { loadBalance } from "../../utils/calc";
-import { routineDefaults, initialRows, exerciseBank, rpeGrades } from "../../data/routine";
+import { routineDefaults, exerciseBank, rpeGrades } from "../../data/routine";
 import { coachMessages } from "../../data/user";
 import PageContainer from "../../components/layout/PageContainer";
 
-
 const nextId = (rows) => Math.max(0, ...rows.map((r) => r.id)) + 1;
 const coachNote = coachMessages.find((m) => m.page === "builder");
+const emptyMeta = { ...routineDefaults, title: "", muscles: [] };
+
+// API row -> shape the old matrix understands
+const fromApiRow = (r) => ({
+  id: r.rowId,
+  exerciseId: r.exerciseId,
+  name: r.name,
+  muscle: r.muscleGroup,
+  cue: "",
+  group: String(r.muscleGroup || "").toLowerCase(),
+  sets: r.sets,
+  reps: r.reps,
+  load: r.load,
+  rpe: r.rpe,
+  rest: r.rest,
+});
 
 export default function RoutineBuilderPage() {
-  // Saved in the browser (localStorage)
-  const [meta, setMeta] = useLocalStorage("fit99-routine-meta", routineDefaults);
-  const [rows, setRows] = useLocalStorage("fit99-routine-rows", initialRows);
-  const [templates, setTemplates] = useLocalStorage("fit99-routine-templates", []);
-  const [history, setHistory] = useLocalStorage("fit99-workout-history", []);
+  const { id } = useParams();
+  const { user } = useAuth(); // used later when saving
+  const [meta, setMeta] = useState(emptyMeta);
+  const [rows, setRows] = useState([]);
+  const [templates, setTemplates] = useState([]);
+  const [history, setHistory] = useState([]);
+
+  const { loading, error, refetch } = useFetch(
+    async (signal) => {
+      if (!id) return null; // /new: start empty
+      const routine = await getRoutine(id, { signal });
+      setMeta({
+        title: routine.title,
+        category: routine.category,
+        coach: routine.coach,
+        defaultRest: routine.defaultRest,
+        muscles: routine.muscles,
+      });
+      setRows(routine.rows.map(fromApiRow));
+      return routine;
+    },
+    [id]
+  );
 
   // Only for this visit
   const [session, setSession] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [autoRest, setAutoRest] = useState(true);
   const [restLeft, setRestLeft] = useState(0);
-  const { message, showToast } = useToast();
+  const { showToast } = useToast();
 
   const activeRow = rows.find((r) => r.id === activeId) || rows[0];
   const loggedForActive = activeRow ? session.filter((s) => s.rowId === activeRow.id) : [];
@@ -48,8 +85,8 @@ export default function RoutineBuilderPage() {
   const updateMeta = (patch) => setMeta({ ...meta, ...patch });
 
   // ---- Matrix rows ----
-  const updateRow = (id, field, value) =>
-    setRows(rows.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
+  const updateRow = (rowId, field, value) =>
+    setRows(rows.map((r) => (r.id === rowId ? { ...r, [field]: value } : r)));
 
   const moveRow = (index, direction) => {
     const target = index + direction;
@@ -59,16 +96,16 @@ export default function RoutineBuilderPage() {
     setRows(copy);
   };
 
-  const duplicateRow = (id) => {
-    const index = rows.findIndex((r) => r.id === id);
+  const duplicateRow = (rowId) => {
+    const index = rows.findIndex((r) => r.id === rowId);
     const copy = [...rows];
     copy.splice(index + 1, 0, { ...rows[index], id: nextId(rows) });
     setRows(copy);
     showToast("Movement duplicated");
   };
 
-  const deleteRow = (id) => {
-    setRows(rows.filter((r) => r.id !== id));
+  const deleteRow = (rowId) => {
+    setRows(rows.filter((r) => r.id !== rowId));
     showToast("Movement removed");
   };
 
@@ -133,6 +170,26 @@ export default function RoutineBuilderPage() {
       ? `Set ${last.set} skipped`
       : `Set ${last.set} logged · ${last.load} kg × ${last.reps}`
     : "";
+
+  if (loading) {
+    return (
+      <PageContainer className="space-y-4">
+        <Skeleton shape="title" />
+        <Skeleton shape="card" />
+      </PageContainer>
+    );
+  }
+
+  if (error) {
+    return (
+      <PageContainer>
+        <ErrorState
+          message={error.status === 404 ? "This routine was not found." : error.message}
+          onRetry={refetch}
+        />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer className="space-y-8">
@@ -220,8 +277,6 @@ export default function RoutineBuilderPage() {
           )}
         </aside>
       </div>
-
-      <Toast message={message} />
     </PageContainer>
   );
 }
