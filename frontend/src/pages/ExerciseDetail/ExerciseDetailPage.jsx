@@ -1,61 +1,87 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import PageContainer from "../../components/layout/PageContainer";
 import PageHeader from "../../components/layout/PageHeader";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import Card from "../../components/ui/Card";
-import EmptyState from "../../components/ui/EmptyState";
-import Toast from "../../components/ui/Toast";
-import { getExerciseById } from "../../data/exercises";
-import { activeRoutine, programs } from "../../data/programs";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import ErrorState from "../../components/ui/ErrorState";
+import Skeleton from "../../components/ui/Skeleton";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import useFetch from "../../hooks/useFetch";
 import usePageTitle from "../../hooks/usePageTitle";
-import useToast from "../../hooks/useToast";
+import { deleteExercise, getExercise, isOwnExercise } from "../../services/exerciseService";
 import AddToRoutineModal from "./AddToRoutineModal";
-import ExerciseSequenceCard from "./ExerciseSequenceCard";
 import HistoryPanel from "./HistoryPanel";
 import InstructionSteps from "./InstructionSteps";
 import MediaPreview from "./MediaPreview";
-import RoutineHeader from "./RoutineHeader";
+import NotFoundCard from "./NotFoundCard";
 import SafetyTips from "./SafetyTips";
 
-// /exercises/:id shows a program's routine or a single exercise, depending on the id
 export default function ExerciseDetailPage() {
   const { id } = useParams();
-  const exercise = getExerciseById(id);
-  const program = programs.find((p) => p.id === id);
-  usePageTitle(exercise?.name || program?.title || "Not found");
+  const { data: exercise, loading, error, refetch } = useFetch((signal) => getExercise(id, { signal }), [id]);
+  usePageTitle(exercise?.name || (error?.status === 404 ? "Exercise not found" : "Exercise"));
 
-  if (exercise) return <ExerciseView exercise={exercise} />;
-  if (program) return <RoutineView routine={id === activeRoutine.id ? activeRoutine : program} />;
-  return (
-    <PageContainer>
-      <EmptyState icon="search_off" message="We couldn't find that exercise or program." />
-    </PageContainer>
-  );
+  if (loading) return <DetailSkeleton />;
+  if (error?.status === 404) {
+    return <NotFoundCard message="We couldn't find that exercise. It may have been deleted." />;
+  }
+  if (error) {
+    return (
+      <PageContainer>
+        <ErrorState message={error.message} onRetry={refetch} />
+      </PageContainer>
+    );
+  }
+  return <ExerciseView exercise={exercise} />;
 }
 
-function RoutineView({ routine }) {
+export function DetailSkeleton() {
   return (
     <PageContainer className="space-y-8">
-      <RoutineHeader routine={routine} />
-      {routine.sequence ? (
-        <ol className="space-y-4" aria-label="Exercise sequence">
-          {routine.sequence.map((step, i) => (
-            <ExerciseSequenceCard key={step.exerciseId} step={step} index={i} />
-          ))}
-        </ol>
-      ) : (
-        <EmptyState icon="event_note" message="The full sequence for this program is coming soon." />
-      )}
+      <Skeleton shape="card" className="h-44" />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <Skeleton shape="card" className="h-80 lg:col-span-8" />
+        <Skeleton shape="card" className="h-80 lg:col-span-4" />
+      </div>
     </PageContainer>
   );
 }
 
 function ExerciseView({ exercise }) {
+  const { user } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
-  const { message, showToast } = useToast();
-  const d = exercise.defaults;
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const own = isOwnExercise(exercise, user);
+  const d = exercise.defaults || {};
+
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await deleteExercise(exercise.id);
+      showToast(`${exercise.name} deleted`, "success");
+      navigate("/exercises");
+    } catch (err) {
+      showToast(err.message, "error");
+      setDeleting(false);
+      setConfirmOpen(false);
+    }
+  };
+
+  const prescription = [
+    ["Sets", d.sets],
+    ["Reps", d.reps],
+    ["Load", d.load ? `${d.load} kg` : "—"],
+    ["RPE", d.rpe || "—"],
+    ["Rest", d.rest ? `${d.rest}s` : "—"],
+    ["Tempo", exercise.tempo || "—"],
+  ];
 
   return (
     <PageContainer className="space-y-8">
@@ -65,29 +91,40 @@ function ExerciseView({ exercise }) {
         icon="fitness_center"
         title={exercise.name}
         subtitle={exercise.cue}
-        actions={<Button size="lg" icon="playlist_add" onClick={() => setModalOpen(true)}>Add to Routine</Button>}
+        actions={
+          <>
+            {own && (
+              <>
+                <Button variant="secondary" icon="edit" to={`/exercises/${exercise.id}/edit`}>Edit</Button>
+                <Button variant="danger" icon="delete" onClick={() => setConfirmOpen(true)}>Delete</Button>
+              </>
+            )}
+            <Button size="lg" icon="playlist_add" onClick={() => setModalOpen(true)}>Add to Routine</Button>
+          </>
+        }
       >
         <div className="flex flex-wrap gap-2">
-          <Badge>{exercise.target}</Badge>
-          <Badge tone="slate">{exercise.equipmentDetail}</Badge>
+          {exercise.target && <Badge>{exercise.target}</Badge>}
+          <Badge tone="slate">{exercise.equipmentDetail || exercise.equipment}</Badge>
           <Badge tone="violet">{exercise.difficulty}</Badge>
+          {own && <Badge tone="amber">Created by you</Badge>}
         </div>
       </PageHeader>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-8">
           <MediaPreview exercise={exercise} />
-          <InstructionSteps steps={exercise.steps} />
-          <SafetyTips tips={exercise.safetyTips} />
+          {exercise.steps?.length > 0 && <InstructionSteps steps={exercise.steps} />}
+          {exercise.safetyTips?.length > 0 && <SafetyTips tips={exercise.safetyTips} />}
         </div>
         <div className="space-y-8 lg:col-span-4">
           <Card as="section" aria-labelledby="prescription-title">
-            <h2 id="prescription-title" className="font-headline text-lg font-bold text-slate-900">Prescription</h2>
+            <h2 id="prescription-title" className="font-headline text-lg font-bold text-slate-900 dark:text-white">Prescription</h2>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              {[["Sets", d.sets], ["Reps", d.reps], ["Load", d.load], ["RPE", d.rpe], ["Rest", `${d.rest}s`], ["Tempo", exercise.tempo]].map(([k, v]) => (
-                <div key={k} className="rounded-xl bg-sky-50 p-3">
-                  <dt className="text-[10px] font-bold uppercase text-slate-500">{k}</dt>
-                  <dd className="font-bold text-slate-900">{v}</dd>
+              {prescription.map(([k, v]) => (
+                <div key={k} className="rounded-xl bg-sky-50 p-3 dark:bg-slate-800">
+                  <dt className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400">{k}</dt>
+                  <dd className="font-bold text-slate-900 dark:text-white">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -96,8 +133,16 @@ function ExerciseView({ exercise }) {
         </div>
       </div>
 
-      <AddToRoutineModal open={modalOpen} onClose={() => setModalOpen(false)} exercise={exercise} onAdded={showToast} />
-      <Toast message={message} />
+      {modalOpen && <AddToRoutineModal open onClose={() => setModalOpen(false)} exercise={exercise} />}
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete exercise?"
+        message={`"${exercise.name}" will be removed from the library. Routines that already use it keep their rows.`}
+        danger
+        busy={deleting}
+        onConfirm={remove}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </PageContainer>
   );
 }

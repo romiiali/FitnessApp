@@ -14,7 +14,9 @@ export default function Pagination({ page, totalPages, onChange }) {
           aria-current={n === page ? "page" : undefined}
           onClick={() => onChange(n)}
           className={`h-9 w-9 rounded-lg text-xs font-bold transition ${
-            n === page ? "bg-sky-700 text-white" : "border border-sky-200 bg-white text-slate-600 hover:bg-sky-50"
+            n === page
+              ? "bg-sky-700 text-white"
+              : "border border-sky-200 bg-white text-slate-600 hover:bg-sky-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           }`}
         >
           {n}

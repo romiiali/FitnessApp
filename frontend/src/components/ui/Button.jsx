@@ -3,8 +3,8 @@ import Icon from "./Icon";
 
 const variants = {
   primary: "bg-sky-700 text-white shadow-sm hover:bg-sky-800",
-  secondary: "border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100",
-  ghost: "text-slate-600 hover:bg-sky-50 hover:text-slate-900",
+  secondary: "border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 dark:border-slate-600 dark:bg-slate-800 dark:text-ice dark:hover:bg-slate-700",
+  ghost: "text-slate-600 hover:bg-sky-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white",
   danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-700",
 };
 

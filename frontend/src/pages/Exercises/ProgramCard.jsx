@@ -23,25 +23,25 @@ export default function ProgramCard({ program }) {
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-6">
-        <p className="flex items-center gap-2 text-xs text-slate-600">
-          <Icon name="person" className="text-sm text-sky-700" />
+        <p className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+          <Icon name="person" className="text-sm text-sky-700 dark:text-ice" />
           {program.coach} · {program.duration} min
         </p>
-        <h3 className="font-headline text-xl font-bold text-slate-900">{program.title}</h3>
-        <p className="text-xs leading-relaxed text-slate-600">{program.description}</p>
+        <h3 className="font-headline text-xl font-bold text-slate-900 dark:text-white">{program.title}</h3>
+        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{program.description}</p>
         {program.focus && (
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs">
+          <div className="grid grid-cols-2 gap-2 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-xs dark:border-slate-700 dark:bg-slate-800/70">
             <div>
-              <span className="block text-[11px] text-slate-500">Exercises</span>
-              <span className="font-bold text-slate-800">{program.exerciseCount} {program.unit}</span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">Exercises</span>
+              <span className="font-bold text-slate-800 dark:text-slate-100">{program.exerciseCount} {program.unit}</span>
             </div>
             <div>
-              <span className="block text-[11px] text-slate-500">Target Focus</span>
-              <span className="block truncate font-bold text-sky-700">{program.focus}</span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">Target Focus</span>
+              <span className="block truncate font-bold text-sky-700 dark:text-ice">{program.focus}</span>
             </div>
           </div>
         )}
-        <Button to={`/exercises/${program.id}`} icon="arrow_forward" className="mt-auto w-full py-3 uppercase tracking-wider">
+        <Button to={`/programs/${program.id}`} icon="arrow_forward" className="mt-auto w-full py-3 uppercase tracking-wider">
           {program.cta}
         </Button>
       </div>
