@@ -21,10 +21,10 @@ export default function SegmentedControl({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option)}
-            className={`rounded-xl py-2.5 text-xs font-bold transition ${
+            className={`min-h-[44px] rounded-xl py-2.5 text-xs font-bold transition ${
               active
                 ? "bg-sky-700 text-white shadow-sm"
-                : "border border-sky-200 bg-white text-slate-700 hover:border-sky-400"
+                : "border border-sky-200 bg-white text-slate-700 hover:border-sky-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-sky-400"
             }`}
           >
             {option}
