@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -63,18 +63,24 @@ export default function RoutineBuilderPage() {
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState([]);
 
+  // Snapshot of what is saved on the server (or the empty start for /new)
+  const savedSnapshot = useRef(JSON.stringify({ meta: emptyMeta, rows: [] }));
+
   const { loading, error, refetch } = useFetch(
     async (signal) => {
       if (!id) return null; // /new: start empty
       const routine = await getRoutine(id, { signal });
-      setMeta({
+      const loadedMeta = {
         title: routine.title,
         category: routine.category,
         coach: routine.coach,
         defaultRest: routine.defaultRest,
         muscles: routine.muscles,
-      });
-      setRows(routine.rows.map(fromApiRow));
+      };
+      const loadedRows = routine.rows.map(fromApiRow);
+      setMeta(loadedMeta);
+      setRows(loadedRows);
+      savedSnapshot.current = JSON.stringify({ meta: loadedMeta, rows: loadedRows });
       return routine;
     },
     [id]
@@ -190,6 +196,11 @@ export default function RoutineBuilderPage() {
     return list;
   };
 
+  const hasChanges = useMemo(
+    () => JSON.stringify({ meta, rows }) !== savedSnapshot.current,
+    [meta, rows]
+  );
+
   const saveRoutine = async () => {
     const problems = validate();
     setErrors(problems);
@@ -264,6 +275,14 @@ export default function RoutineBuilderPage() {
             <span className="rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-700">
               Active Editor
             </span>
+            {hasChanges && (
+              <span
+                role="status"
+                className="rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-800"
+              >
+                Unsaved changes
+              </span>
+            )}
           </div>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
             Design the session, tune loads and rest, then log each set live.
