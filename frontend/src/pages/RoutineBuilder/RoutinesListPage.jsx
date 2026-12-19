@@ -8,8 +8,7 @@ import Skeleton from "../../components/ui/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
 import EmptyState from "../../components/ui/EmptyState";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import useToast from "../../hooks/useToast";
-
+import { useToast } from "../../context/ToastContext";
 export default function RoutinesListPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
