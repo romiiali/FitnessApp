@@ -1,14 +1,23 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
+import useFetch from "../../hooks/useFetch";
+import { listMealsByDate, listMealsInRange } from "../../services/mealService";
+import { addHydration, deleteHydration, listHydrationByDate } from "../../services/hydrationService";
+import { todayISO, daysAgoISO } from "../../utils/date";
+import { averagePercent, sumLogged, toCardMeal, weekCompliance } from "../../utils/nutrition";
 import PageContainer from "../../components/layout/PageContainer";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
+import Skeleton from "../../components/ui/Skeleton";
 import MacroCard from "./MacroCard";
 import EnergyCard from "./EnergyCard";
 import MealCard from "./MealCard";
 import HydrationTracker from "./HydrationTracker";
 import ComplianceChart from "./ComplianceChart";
-import { nutritionTargets, todaysMeals, mealFilters, nutritionCoachNote } from "../../data/meals";
+import { mealFilters, nutritionCoachNote } from "../../data/meals";
 
 const filters = {
   All: () => true,
@@ -17,9 +26,72 @@ const filters = {
 };
 
 export default function NutritionPage() {
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [filter, setFilter] = useState("All");
+  const [waterBusy, setWaterBusy] = useState(false);
+  const today = todayISO();
+  const targets = user.targets;
+
+  const meals = useFetch((signal) => listMealsByDate(user.id, today, { signal }), [user.id, today]);
+  const water = useFetch((signal) => listHydrationByDate(user.id, today, { signal }), [user.id, today]);
+  const week = useFetch(
+    (signal) => listMealsInRange(user.id, daysAgoISO(6), today, { signal }),
+    [user.id, today]
+  );
+
+  const changeWater = async (action, message) => {
+    setWaterBusy(true);
+    try {
+      await action();
+      water.refetch();
+      if (message) showToast(message, "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setWaterBusy(false);
+    }
+  };
+
+  const addWater = (amountMl) =>
+    changeWater(() => addHydration({ userId: user.id, date: today, amountMl }));
+
+  const undoWater = () => {
+    const last = water.data[water.data.length - 1];
+    if (last) changeWater(() => deleteHydration(last.id), "Last entry removed");
+  };
+
+  if (meals.loading && !meals.data) {
+    return (
+      <PageContainer className="space-y-4">
+        <Skeleton shape="title" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Skeleton shape="card" />
+          <Skeleton shape="card" />
+          <Skeleton shape="card" />
+          <Skeleton shape="card" />
+        </div>
+      </PageContainer>
+    );
+  }
+
+  if (meals.error) {
+    return (
+      <PageContainer>
+        <ErrorState message={meals.error.message} onRetry={meals.refetch} />
+      </PageContainer>
+    );
+  }
+
+  const todaysMeals = meals.data.map(toCardMeal);
   const visible = todaysMeals.filter(filters[filter]);
-  const { protein, carbs, fats } = nutritionTargets;
+  const eaten = sumLogged(meals.data);
+
+  const waterEntries = water.data || [];
+  const waterMl = waterEntries.reduce((sum, entry) => sum + entry.amountMl, 0);
+  const lastWaterMl = waterEntries.length ? waterEntries[waterEntries.length - 1].amountMl : 0;
+
+  const days = week.data ? weekCompliance(week.data, targets.kcal) : [];
 
   return (
     <PageContainer className="space-y-6">
@@ -39,7 +111,7 @@ export default function NutritionPage() {
         </div>
         <Link
           to="/food-log"
-          className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:from-sky-600 hover:to-cyan-600"
+          className="flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:from-sky-600 hover:to-cyan-600"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-[19px]">add</span>
           Log Food or Meal
@@ -47,10 +119,10 @@ export default function NutritionPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <EnergyCard />
-        <MacroCard label="Protein Target" consumed={protein.consumed} target={protein.target} color={protein.color} />
-        <MacroCard label="Carbohydrates" consumed={carbs.consumed} target={carbs.target} color={carbs.color} percentColor="text-cyan-700" />
-        <MacroCard label="Healthy Fats" consumed={fats.consumed} target={fats.target} color={fats.color} percentColor="text-violet-700" />
+        <EnergyCard consumed={eaten.kcal} target={targets.kcal} />
+        <MacroCard label="Protein Target" consumed={Math.round(eaten.p)} target={targets.protein} color="bg-sky-500" />
+        <MacroCard label="Carbohydrates" consumed={Math.round(eaten.c)} target={targets.carbs} color="bg-cyan-500" percentColor="text-cyan-700" />
+        <MacroCard label="Healthy Fats" consumed={Math.round(eaten.f)} target={targets.fats} color="bg-violet-500" percentColor="text-violet-700" />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -59,7 +131,7 @@ export default function NutritionPage() {
             <div className="flex items-center gap-2">
               <h2 className="font-headline text-lg font-bold text-slate-900">Today's Meal Protocol</h2>
               <span className="rounded-full border border-sky-200 bg-sky-100 px-2.5 py-0.5 text-xs font-bold text-sky-700">
-                {todaysMeals.length} planned
+                {todaysMeals.length} meals
               </span>
             </div>
             <div className="w-full sm:w-64">
@@ -67,7 +139,14 @@ export default function NutritionPage() {
             </div>
           </div>
 
-          {visible.length === 0 ? (
+          {todaysMeals.length === 0 ? (
+            <EmptyState
+              icon="restaurant"
+              message="No meals logged today yet."
+              actionLabel="Log your first meal"
+              onAction={() => window.location.assign("/food-log")}
+            />
+          ) : visible.length === 0 ? (
             <EmptyState icon="restaurant" message="No meals match this filter." />
           ) : (
             visible.map((meal) => <MealCard key={meal.id} meal={meal} />)
@@ -83,8 +162,29 @@ export default function NutritionPage() {
         </section>
 
         <section className="space-y-4 lg:col-span-5">
-          <HydrationTracker />
-          <ComplianceChart />
+          {water.error ? (
+            <ErrorState message={water.error.message} onRetry={water.refetch} />
+          ) : water.loading && !water.data ? (
+            <Skeleton shape="card" />
+          ) : (
+            <HydrationTracker
+              consumedMl={waterMl}
+              targetMl={targets.waterMl}
+              lastMl={lastWaterMl}
+              busy={waterBusy}
+              onAdd={addWater}
+              onUndo={undoWater}
+            />
+          )}
+
+          {week.error ? (
+            <ErrorState message={week.error.message} onRetry={week.refetch} />
+          ) : week.loading && !week.data ? (
+            <Skeleton shape="card" />
+          ) : (
+            <ComplianceChart days={days} average={averagePercent(days)} />
+          )}
+
           <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-gradient-to-tr from-sky-50 to-cyan-50 p-5 shadow-sm">
             <div className="flex items-center gap-2">
               <span aria-hidden="true" className="material-symbols-outlined text-lg text-sky-700">psychology</span>

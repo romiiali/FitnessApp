@@ -1,9 +1,8 @@
 import ProgressBar from "../../components/ui/ProgressBar";
 import { percentOf } from "../../utils/calc";
-import { nutritionTargets } from "../../data/meals";
 
-export default function EnergyCard() {
-  const { consumed, target } = nutritionTargets.calories;
+export default function EnergyCard({ consumed, target }) {
+  const remaining = Math.max(0, Math.round(target - consumed));
   return (
     <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-sky-200/60 bg-white/85 p-5 shadow-sm backdrop-blur-md">
       <div className="pointer-events-none absolute -bottom-4 -right-4 h-28 w-28 rounded-full bg-sky-200/30 blur-2xl" />
@@ -16,13 +15,13 @@ export default function EnergyCard() {
       <div className="mt-3">
         <div className="flex items-baseline gap-1.5">
           <span className="font-headline text-3xl font-extrabold tracking-tight text-slate-900">
-            {consumed.toLocaleString()}
+            {Math.round(consumed).toLocaleString()}
           </span>
           <span className="text-sm font-bold text-slate-400">/ {target.toLocaleString()} kcal</span>
         </div>
         <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-600">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          {target - consumed} kcal remaining
+          {remaining} kcal remaining
         </p>
       </div>
       <div className="mt-4">
