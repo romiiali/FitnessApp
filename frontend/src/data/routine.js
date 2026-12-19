@@ -44,7 +44,9 @@ export const exerciseBank = [
 
 export const groupLabels = {
   chest: "Pectoralis Major (Clavicular & Sternal)",
+  shoulders: "Anterior, Lateral & Rear Deltoids",
   delts: "Anterior, Lateral & Rear Deltoids",
+  arms: "Biceps & Triceps",
   triceps: "Triceps Brachii (Medial & Long)",
   back: "Lats & Mid Back",
   biceps: "Biceps Brachii",

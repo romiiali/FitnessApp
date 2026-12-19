@@ -28,11 +28,11 @@ export function exportJson(filename, data) {
 
 // One CSV line per set. The BOM at the start makes Excel read accents correctly.
 export function exportWorkoutsCsv(filename, logs) {
-  const headers = ["Date", "Workout", "Duration (min)", "Calories (estimated)", "Exercise", "Muscle group", "Load (kg)", "Reps", "RPE"];
+  const headers = ["Date", "Workout", "Duration (min)", "Calories (estimated)", "Exercise", "Muscle group", "Load (kg)", "Reps"];
   const rows = [];
   logs.forEach((log) => {
     log.sets.forEach((set) => {
-      rows.push([log.date, log.title, log.durationMin, log.calories, set.name, set.muscleGroup, set.load, set.reps, set.rpe]);
+      rows.push([log.date, log.routineTitle, log.durationMin, log.calories, set.name, set.muscleGroup, set.load, set.reps]);
     });
   });
   downloadFile(filename, "\uFEFF" + toCsv(headers, rows), "text/csv;charset=utf-8");
