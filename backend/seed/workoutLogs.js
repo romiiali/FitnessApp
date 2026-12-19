@@ -1,27 +1,32 @@
-// A few finished workouts for Omar so the history list and the dashboard have data.
-// There is no routineId on purpose: deleting a routine would delete these logs.
+// Omar's finished workouts (one record per session).
+// Shape: { userId, date, routineTitle, durationMin, calories, sets: [{ exerciseId, name, muscleGroup, reps, load }] }
+// routineTitle, not routineId: json-server would cascade-delete the log with its routine.
+// sets holds completed sets only.
 
-function log(id, date, title, durationMin, sets) {
-  // calories = 6 (MET) x body weight (78 kg) x hours
-  const calories = Math.round(6 * 78 * (durationMin / 60));
-  return { id, userId: 1, date, title, durationMin, calories, sets };
-}
-
-const chestSets = [
-  { exerciseId: null, name: "Paused Barbell Bench Press", muscleGroup: "Chest", load: 100, reps: 7, rpe: 8 },
-  { exerciseId: null, name: "Paused Barbell Bench Press", muscleGroup: "Chest", load: 100, reps: 7, rpe: 8.5 },
-  { exerciseId: null, name: "Incline Dumbbell Press (30°)", muscleGroup: "Chest", load: 36, reps: 9, rpe: 8 },
-  { exerciseId: null, name: "Weighted Dips", muscleGroup: "Triceps", load: 20, reps: 10, rpe: 9 },
-];
-
-const shoulderSets = [
-  { exerciseId: null, name: "Cable Lateral Raise", muscleGroup: "Shoulders", load: 12.5, reps: 14, rpe: 8 },
-  { exerciseId: null, name: "Cable Lateral Raise", muscleGroup: "Shoulders", load: 12.5, reps: 13, rpe: 8.5 },
-  { exerciseId: null, name: "Rope Face Pulls", muscleGroup: "Shoulders", load: 35, reps: 18, rpe: 7.5 },
-];
+const bench = (reps, load) => ({ exerciseId: "barbell-bench-press", name: "Barbell Bench Press", muscleGroup: "Chest", reps, load });
+const incline = (reps, load) => ({ exerciseId: "incline-dumbbell-press", name: "Incline Dumbbell Press (30°)", muscleGroup: "Chest", reps, load });
+const squat = (reps, load) => ({ exerciseId: "back-squat", name: "Back Squat", muscleGroup: "Legs", reps, load });
+const row = (reps, load) => ({ exerciseId: "seated-cable-row", name: "Seated Cable Row (Neutral Grip)", muscleGroup: "Back", reps, load });
 
 module.exports = (daysAgo) => [
-  log(1, daysAgo(5), "Hypertrophic Chest & Deltoids Protocol", 62, chestSets),
-  log(2, daysAgo(3), "Hypertrophic Chest & Deltoids Protocol", 48, shoulderSets),
-  log(3, daysAgo(1), "Hypertrophic Chest & Deltoids Protocol", 58, chestSets),
+  {
+    id: 1, userId: 1, date: daysAgo(9), routineTitle: "Upper Body Power", durationMin: 52, calories: 430,
+    sets: [bench(8, 97.5), bench(8, 97.5), bench(7, 97.5), incline(10, 32), incline(9, 32)],
+  },
+  {
+    id: 2, userId: 1, date: daysAgo(6), routineTitle: "Leg Day", durationMin: 48, calories: 410,
+    sets: [squat(6, 120), squat(6, 120), squat(5, 120), row(12, 60)],
+  },
+  {
+    id: 3, userId: 1, date: daysAgo(3), routineTitle: "Upper Body Power", durationMin: 55, calories: 460,
+    sets: [bench(8, 100), bench(7, 100), bench(7, 100), incline(10, 34), incline(9, 34), row(12, 62.5)],
+  },
+  {
+    id: 4, userId: 1, date: daysAgo(2), routineTitle: "Leg Day", durationMin: 50, calories: 420,
+    sets: [squat(6, 122.5), squat(6, 122.5), squat(5, 122.5)],
+  },
+  {
+    id: 5, userId: 1, date: daysAgo(1), routineTitle: "Upper Body Power", durationMin: 54, calories: 450,
+    sets: [bench(8, 102.5), bench(7, 102.5), bench(6, 102.5), incline(10, 34), row(12, 62.5), row(11, 62.5)],
+  },
 ];

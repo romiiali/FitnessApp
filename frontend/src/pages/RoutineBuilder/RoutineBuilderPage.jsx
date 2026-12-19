@@ -224,7 +224,6 @@ export default function RoutineBuilderPage() {
             muscleGroup: row.muscleGroup || row.muscle || "",
             load: doneSet.load,
             reps: doneSet.reps,
-            rpe: Number(row.rpe),
           });
         }
       }
@@ -243,7 +242,7 @@ export default function RoutineBuilderPage() {
     const log = {
       userId: user.id,
       date: todayISO(),
-      title: meta.title.trim() || "Untitled workout",
+      routineTitle: meta.title.trim() || "Untitled workout",
       durationMin,
       calories: estimateCalories(durationMin, weightKg),
       sets,

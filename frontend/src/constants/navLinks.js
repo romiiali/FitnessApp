@@ -1,7 +1,7 @@
 export const NAV_LINKS = [
   { label: "Overview", to: "/dashboard", icon: "dashboard" },
   { label: "Workouts", to: "/exercises", icon: "fitness_center" },
-  { label: "Routine", to: "/exercises/upper-body-power", icon: "format_list_numbered" },
+  { label: "Routine", to: "/programs/upper-body-power", icon: "format_list_numbered" },
   { label: "Builder", to: "/routine-builder", icon: "construction" },
   { label: "Nutrition", to: "/nutrition", icon: "restaurant" },
   { label: "Food Log", to: "/food-log", icon: "edit_note" },

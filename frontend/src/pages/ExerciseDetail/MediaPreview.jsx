@@ -14,8 +14,9 @@ export default function MediaPreview({ exercise }) {
             allowFullScreen
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-slate-400">
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
             <Icon name="videocam_off" className="text-4xl" />
+            <span className="text-xs">No demo video yet</span>
           </div>
         )}
       </div>

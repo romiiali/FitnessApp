@@ -156,13 +156,13 @@ export default function RoutinesListPage() {
 
         {!logs.loading && !logs.error && logs.data?.length > 0 && (
           <ul className="space-y-3">
-            {logs.data.map((log) => (
+            {[...logs.data].reverse().map((log) => (
               <li
                 key={log.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200/70 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900"
               >
                 <div>
-                  <p className="font-bold text-slate-900 dark:text-white">{log.title}</p>
+                  <p className="font-bold text-slate-900 dark:text-white">{log.routineTitle}</p>
                   <p className="text-xs text-slate-500">
                     {log.date} · {log.durationMin} min · {log.sets.length} sets · {log.calories} kcal (estimated)
                   </p>
@@ -192,7 +192,7 @@ export default function RoutinesListPage() {
       <ConfirmDialog
         open={Boolean(logToDelete)}
         title="Delete workout?"
-        message={`The workout "${logToDelete?.title}" from ${logToDelete?.date} will be deleted for good.`}
+        message={`The workout "${logToDelete?.routineTitle}" from ${logToDelete?.date} will be deleted for good.`}
         busy={busy}
         onConfirm={handleDeleteLog}
         onCancel={() => setLogToDelete(null)}

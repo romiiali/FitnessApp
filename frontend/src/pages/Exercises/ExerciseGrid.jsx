@@ -1,30 +1,30 @@
-import { Link } from "react-router-dom";
-import Badge from "../../components/ui/Badge";
-import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
+import Skeleton from "../../components/ui/Skeleton";
+import ExerciseCard from "./ExerciseCard";
 
-const difficultyTones = { Beginner: "emerald", Intermediate: "sky", Advanced: "violet", "All Levels": "slate" };
+const GRID = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3";
 
-const columns = [
-  { key: "name", header: "Movement", render: (ex) => <span className="font-bold text-slate-900">{ex.name}</span> },
-  { key: "target", header: "Primary Target" },
-  { key: "equipmentDetail", header: "Equipment" },
-  { key: "difficulty", header: "Difficulty", render: (ex) => <Badge tone={difficultyTones[ex.difficulty]}>{ex.difficulty}</Badge> },
-  {
-    key: "action",
-    header: "Action",
-    align: "right",
-    render: (ex) => (
-      <Link to={`/exercises/${ex.id}`} className="font-semibold text-sky-700 hover:underline">
-        View<span className="sr-only"> {ex.name}</span>
-      </Link>
-    ),
-  },
-];
+export function ExerciseGridSkeleton({ count = 6 }) {
+  return (
+    <div className={GRID}>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} shape="card" className="h-72" />
+      ))}
+    </div>
+  );
+}
 
-export default function ExerciseGrid({ exercises }) {
+export default function ExerciseGrid({ exercises, isOwn, onQuickAdd }) {
   if (exercises.length === 0) {
     return <EmptyState icon="search_off" message="No exercises match your search. Try clearing a filter." />;
   }
-  return <DataTable columns={columns} rows={exercises} caption="Exercise bank" />;
+  return (
+    <ul className={GRID} aria-label="Exercises">
+      {exercises.map((exercise) => (
+        <li key={exercise.id} className="flex">
+          <ExerciseCard exercise={exercise} isOwn={isOwn(exercise)} onQuickAdd={onQuickAdd} className="w-full" />
+        </li>
+      ))}
+    </ul>
+  );
 }
