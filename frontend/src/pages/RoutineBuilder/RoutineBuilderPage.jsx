@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import useFetch from "../../hooks/useFetch";
-import { getRoutine } from "../../services/routineService";
+import { getRoutine, createRoutine, updateRoutine } from "../../services/routineService";
 import Skeleton from "../../components/ui/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
@@ -13,7 +13,7 @@ import RoutineMatrix from "./RoutineMatrix";
 import SetLogger from "./SetLogger";
 import SessionAnalytics from "./SessionAnalytics";
 import EmptyState from "../../components/ui/EmptyState";
-import { loadBalance } from "../../utils/calc";
+import { loadBalance, repsAverage } from "../../utils/calc";
 import { routineDefaults, exerciseBank, rpeGrades } from "../../data/routine";
 import { coachMessages } from "../../data/user";
 import PageContainer from "../../components/layout/PageContainer";
@@ -28,6 +28,7 @@ const fromApiRow = (r) => ({
   exerciseId: r.exerciseId,
   name: r.name,
   muscle: r.muscleGroup,
+  muscleGroup: r.muscleGroup,
   cue: "",
   group: String(r.muscleGroup || "").toLowerCase(),
   sets: r.sets,
@@ -37,13 +38,30 @@ const fromApiRow = (r) => ({
   rest: r.rest,
 });
 
+// matrix row -> shape stored in the API
+const toApiRow = (r, index) => ({
+  rowId: index + 1,
+  exerciseId: r.exerciseId ?? null,
+  name: r.name,
+  muscleGroup: r.muscleGroup || r.muscle || "",
+  sets: Number(r.sets),
+  reps: repsAverage(r.reps),
+  load: Number(r.load),
+  rpe: Number(r.rpe),
+  rest: Number(r.rest),
+});
+
 export default function RoutineBuilderPage() {
   const { id } = useParams();
-  const { user } = useAuth(); // used later when saving
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+
   const [meta, setMeta] = useState(emptyMeta);
   const [rows, setRows] = useState([]);
-  const [templates, setTemplates] = useState([]);
   const [history, setHistory] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState([]);
 
   const { loading, error, refetch } = useFetch(
     async (signal) => {
@@ -67,7 +85,6 @@ export default function RoutineBuilderPage() {
   const [activeId, setActiveId] = useState(null);
   const [autoRest, setAutoRest] = useState(true);
   const [restLeft, setRestLeft] = useState(0);
-  const { showToast } = useToast();
 
   const activeRow = rows.find((r) => r.id === activeId) || rows[0];
   const loggedForActive = activeRow ? session.filter((s) => s.rowId === activeRow.id) : [];
@@ -116,7 +133,10 @@ export default function RoutineBuilderPage() {
 
   const insertFromBank = (bankIndex) => {
     const item = exerciseBank[bankIndex];
-    setRows([...rows, { ...item, id: nextId(rows), rest: meta.defaultRest }]);
+    setRows([
+      ...rows,
+      { ...item, id: nextId(rows), muscleGroup: item.muscle, rest: meta.defaultRest },
+    ]);
     showToast(`${item.name} added`);
   };
 
@@ -156,10 +176,47 @@ export default function RoutineBuilderPage() {
 
   const skipSet = () => recordSet({}, true);
 
-  // ---- Header buttons ----
-  const saveTemplate = () => {
-    setTemplates([...templates, { id: Date.now(), meta, rows, savedAt: new Date().toISOString() }]);
-    showToast("Routine template saved");
+  // ---- Save routine ----
+  const validate = () => {
+    const list = [];
+    if (!meta.title.trim()) list.push("Routine title is required.");
+    if (rows.length === 0) list.push("Add at least one movement.");
+    rows.forEach((r) => {
+      if (r.sets < 1 || r.sets > 10) list.push(`${r.name}: sets must be 1-10.`);
+      if (r.load < 0) list.push(`${r.name}: load cannot be negative.`);
+      if (r.rpe < 1 || r.rpe > 10) list.push(`${r.name}: RPE must be 1-10.`);
+      if (r.rest < 0 || r.rest > 600) list.push(`${r.name}: rest must be 0-600 s.`);
+    });
+    return list;
+  };
+
+  const saveRoutine = async () => {
+    const problems = validate();
+    setErrors(problems);
+    if (problems.length > 0) return;
+
+    // No id in the body: json-server creates it.
+    const body = {
+      userId: user.id,
+      title: meta.title.trim(),
+      category: meta.category,
+      coach: meta.coach,
+      defaultRest: meta.defaultRest,
+      muscles: meta.muscles,
+      rows: rows.map(toApiRow),
+    };
+
+    setSaving(true);
+    try {
+      if (id) await updateRoutine(id, body);
+      else await createRoutine(body);
+      showToast("Routine saved", "success");
+      navigate("/routine-builder");
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const startLogging = () =>
@@ -215,16 +272,17 @@ export default function RoutineBuilderPage() {
         <div className="flex flex-col gap-3 sm:flex-row">
           <button
             type="button"
-            onClick={saveTemplate}
-            className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-sky-50"
+            onClick={saveRoutine}
+            disabled={saving}
+            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-sky-50 disabled:opacity-60"
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-base text-sky-700">bookmark_add</span>
-            Save as Routine Template
+            <span aria-hidden="true" className="material-symbols-outlined text-base text-sky-700">save</span>
+            {saving ? "Saving…" : "Save routine"}
           </button>
           <button
             type="button"
             onClick={startLogging}
-            className="flex items-center justify-center gap-2 rounded-xl bg-sky-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-800"
+            className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-sky-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-sky-800"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-base">play_arrow</span>
             Start Live Logging
@@ -233,6 +291,14 @@ export default function RoutineBuilderPage() {
       </div>
 
       <RoutineMetaForm meta={meta} onChange={updateMeta} validation={loadBalance(rows)} />
+
+      {errors.length > 0 && (
+        <ul role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
+          {errors.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      )}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:gap-8 xl:grid-cols-12">
         <RoutineMatrix
