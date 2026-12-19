@@ -5,6 +5,7 @@ import { useToast } from "../../context/ToastContext";
 import useFetch from "../../hooks/useFetch";
 import { getRoutine, createRoutine, updateRoutine } from "../../services/routineService";
 import { createWorkoutLog } from "../../services/workoutLogService";
+import { listExercises } from "../../services/exerciseService";
 import Skeleton from "../../components/ui/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
 import Breadcrumbs from "../../components/layout/Breadcrumbs";
@@ -17,7 +18,7 @@ import LiveChecklist from "./LiveChecklist";
 import EmptyState from "../../components/ui/EmptyState";
 import { loadBalance, repsAverage, estimateCalories } from "../../utils/calc";
 import { todayISO } from "../../utils/date";
-import { routineDefaults, exerciseBank, rpeGrades } from "../../data/routine";
+import { routineDefaults, rpeGrades } from "../../data/routine";
 import { coachMessages } from "../../data/user";
 import PageContainer from "../../components/layout/PageContainer";
 
@@ -110,6 +111,10 @@ export default function RoutineBuilderPage() {
     [id]
   );
 
+  // Exercise Bank: the club library plus exercises members added
+  const bankFetch = useFetch((signal) => listExercises({ signal }), []);
+  const bank = bankFetch.data || [];
+
   // Live session (saved in the browser)
   const liveKey = `fit99-live-${user.id}-${id || "new"}`;
   const [live, setLive] = useState(() => readLive(liveKey) || emptyLive);
@@ -175,10 +180,25 @@ export default function RoutineBuilderPage() {
   };
 
   const insertFromBank = (bankIndex) => {
-    const item = exerciseBank[bankIndex];
+    const item = bank[bankIndex];
+    if (!item) return;
+    const defaults = item.defaults || {};
     setRows([
       ...rows,
-      { ...item, id: nextId(rows), muscleGroup: item.muscle, rest: meta.defaultRest },
+      {
+        id: nextId(rows),
+        exerciseId: item.id,
+        name: item.name,
+        muscle: item.muscleGroup,
+        muscleGroup: item.muscleGroup,
+        cue: item.cue || "",
+        group: String(item.muscleGroup || "").toLowerCase(),
+        sets: defaults.sets ?? 3,
+        reps: defaults.reps ?? "8 - 10",
+        load: defaults.load ?? 0,
+        rpe: defaults.rpe ?? 8,
+        rest: defaults.rest ?? meta.defaultRest,
+      },
     ]);
     showToast(`${item.name} added`);
   };
@@ -439,6 +459,7 @@ export default function RoutineBuilderPage() {
       <div className="grid grid-cols-1 items-start gap-6 lg:gap-8 xl:grid-cols-12">
         <RoutineMatrix
           rows={rows}
+          bank={bank}
           activeId={activeRow?.id}
           onChangeRow={updateRow}
           onMove={moveRow}

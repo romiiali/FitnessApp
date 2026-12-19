@@ -1,7 +1,10 @@
 import { rpeClasses } from "../../utils/calc";
 
 const inputBase =
-  "h-9 rounded-lg border border-sky-200 bg-sky-50/60 px-1 text-center font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500";
+  "h-9 rounded-lg border border-sky-200 bg-sky-50/60 px-1 text-center font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-700";
+
+const iconButton =
+  "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-500 transition dark:text-slate-400";
 
 export default function MatrixRow({
   row,
@@ -20,12 +23,12 @@ export default function MatrixRow({
 
   return (
     <tr
-      className={`transition-colors hover:bg-sky-50/40 ${
-        isActive ? "bg-sky-100/60" : index % 2 ? "bg-sky-50/20" : ""
+      className={`transition-colors hover:bg-sky-50/40 dark:hover:bg-slate-800/60 ${
+        isActive ? "bg-sky-100/60 dark:bg-slate-800" : index % 2 ? "bg-sky-50/20 dark:bg-slate-900/40" : ""
       }`}
     >
       <td className="py-3.5 pl-4 pr-1 text-center">
-        <div className="flex items-center justify-center gap-0.5 text-slate-400">
+        <div className="flex items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400">
           <span className="flex flex-col">
             <button
               type="button"
@@ -46,7 +49,7 @@ export default function MatrixRow({
               <span aria-hidden="true" className="material-symbols-outlined text-base">keyboard_arrow_down</span>
             </button>
           </span>
-          <span className="w-4 text-xs font-bold text-sky-700">{index + 1}</span>
+          <span className="w-4 text-xs font-bold text-sky-700 dark:text-ice">{index + 1}</span>
         </div>
       </td>
 
@@ -55,12 +58,12 @@ export default function MatrixRow({
           type="button"
           onClick={() => onSelect(row.id)}
           title="Log this movement"
-          className="text-left font-semibold text-slate-900 hover:text-sky-700"
+          className="text-left font-semibold text-slate-900 hover:text-sky-700 dark:text-white dark:hover:text-ice"
         >
           {row.name}
         </button>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500">
-          <span className="font-semibold text-sky-700">{row.muscle}</span>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          <span className="font-semibold text-sky-700 dark:text-ice">{row.muscle}</span>
           <span>•</span>
           <span>{row.cue}</span>
         </div>
@@ -98,7 +101,7 @@ export default function MatrixRow({
             onClick={() => onDuplicate(row.id)}
             title="Duplicate row"
             aria-label={`Duplicate ${row.name}`}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-sky-100/60 hover:text-sky-600"
+            className={`${iconButton} hover:bg-sky-100/60 hover:text-sky-600 dark:hover:bg-slate-700`}
           >
             <span aria-hidden="true" className="material-symbols-outlined text-lg">content_copy</span>
           </button>
@@ -107,7 +110,7 @@ export default function MatrixRow({
             onClick={() => onDelete(row.id)}
             title="Remove row"
             aria-label={`Remove ${row.name}`}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+            className={`${iconButton} hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950 dark:hover:text-rose-300`}
           >
             <span aria-hidden="true" className="material-symbols-outlined text-lg">delete</span>
           </button>
