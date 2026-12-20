@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 import Badge from "../../components/ui/Badge";
 import Card from "../../components/ui/Card";
@@ -6,7 +6,7 @@ import Icon from "../../components/ui/Icon";
 
 export const difficultyTones = { Beginner: "emerald", Intermediate: "sky", Advanced: "violet", "All Levels": "slate" };
 
-export default function ExerciseCard({ exercise, isOwn, onQuickAdd, className = "" }) {
+function ExerciseCard({ exercise, isOwn, onQuickAdd, className = "" }) {
   // A missing or broken image falls back to an icon instead of a broken picture.
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = exercise.image && !imageFailed;
@@ -60,3 +60,6 @@ export default function ExerciseCard({ exercise, isOwn, onQuickAdd, className = 
     </Card>
   );
 }
+
+// memo: a card only re-renders when its own exercise (or isOwn / onQuickAdd) changes.
+export default memo(ExerciseCard);
