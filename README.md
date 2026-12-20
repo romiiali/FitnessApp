@@ -2,6 +2,19 @@
 
 SW 302 User Interface Development · Course Project · Fall 2026
 
+## Bonus Features Implemented
+
+All four bonus tracks are done. Reports: [`docs/bonus_package.pdf`](docs/bonus_package.pdf) (all tracks),
+[`docs/bonus_performance.pdf`](docs/bonus_performance.pdf) and [`docs/bonus_testing.pdf`](docs/bonus_testing.pdf).
+Start the app first (see [Setup](#setup)) and sign in with the Omar demo account.
+
+| Track | What was built | Files | How the TA can test it |
+|---|---|---|---|
+| **1. Performance** | Every page except Home is loaded with `React.lazy` + `<Suspense>` (main JS 272.65 kB → 91.84 kB gzipped). `React.memo` on `ExerciseCard` and `ExerciseGrid`, with `useMemo`/`useCallback` for their props (grid render time while typing 55.2 ms → 15.2 ms). | `frontend/src/App.js`, `components/layout/AppLayout.jsx`, `components/layout/AuthLayout.jsx`, `components/ui/PageLoader.jsx`, `pages/Exercises/ExerciseCard.jsx`, `pages/Exercises/ExerciseGrid.jsx`, `pages/Exercises/ExercisesPage.jsx`, `components/dev/RenderProfiler.jsx` | `npm run build` lists one small `.chunk.js` per page. In DevTools > Network, open Food Log: its chunk downloads only then. In `npm start`, type in the Workouts search and run `__fit99Profile` in the console. |
+| **2. Hooks + URL state** | JSDoc on every custom hook (`useFetch`, `useDebounce`, `usePageTitle`, `useLocalStorage`). Search, muscle, equipment, difficulty, sort, page and program category on `/exercises` live in the URL with `useSearchParams`. | `frontend/src/hooks/*.js`, `pages/Exercises/ExercisesPage.jsx` | On Workouts, search `bench`, pick a filter and go to page 2: the URL changes (`?q=bench&muscle=Chest`). Refresh or share the link: the same list opens. Back goes to the previous list. |
+| **3. Rich UX** | Drag and drop for routine rows with `@dnd-kit` (mouse, touch and keyboard), arrow buttons kept. Optimistic create / edit / delete with rollback and an error toast. **Ctrl+K** (Cmd+K) quick search for pages, routines, exercises and commands, using ThemeContext. | `pages/RoutineBuilder/RoutineMatrix.jsx`, `MatrixRow.jsx`, `RoutineBuilderPage.jsx`, `utils/optimistic.js`, `pages/Nutrition/NutritionPage.jsx`, `pages/RoutineBuilder/RoutinesListPage.jsx`, `components/layout/QuickSearch.jsx`, `components/layout/Navbar.jsx` | Builder > Open a routine: drag a row by its ⠿ handle (or focus it, Space, arrows, Space). Nutrition: stop the backend, press **+250 ml** or delete a meal: it changes at once, then goes back with "Not saved". Press **Ctrl+K** anywhere, type `squat`, press Enter; type `dark` to switch the theme. |
+| **4. Tests + CI/CD** | 52 tests in 9 files in `/tests` (React Testing Library + Jest). GitHub Actions runs `npm ci`, the tests and the build on every push and pull request, and checks the backend starts. Deploy config for Render (API) and Vercel or Netlify (frontend). | `tests/*.test.js(x)`, `frontend/package.json` (test script), `frontend/src/setupTests.js`, `.github/workflows/ci.yml`, `render.yaml`, `frontend/vercel.json`, `frontend/public/_redirects`, `deployment/README.md` | `cd frontend && npm test -- --watchAll=false`. On GitHub, open the **Actions** tab. Live URL: see [deployment/README.md](deployment/README.md). |
+
 ## Team Members
 - Mohamed Sherif Farouk 202401051
 - Rahma Ali 202400365
@@ -70,6 +83,14 @@ npm start
 | Karim Adel (coach) | 101 555 0142 | 123456 |
 
 The "Fast athlete login" buttons on the sign-in page fill these in for you.
+
+### Tests
+```bash
+cd frontend
+npm test                       # watch mode
+npm test -- --watchAll=false   # run once (what CI does)
+```
+The tests live in the root `/tests` folder; the `test` script in `frontend/package.json` points Jest there.
 
 ### Production build
 ```bash

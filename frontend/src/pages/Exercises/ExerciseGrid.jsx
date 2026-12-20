@@ -1,3 +1,4 @@
+import { memo } from "react";
 import EmptyState from "../../components/ui/EmptyState";
 import Skeleton from "../../components/ui/Skeleton";
 import ExerciseCard from "./ExerciseCard";
@@ -14,7 +15,7 @@ export function ExerciseGridSkeleton({ count = 6 }) {
   );
 }
 
-export default function ExerciseGrid({ exercises, isOwn, onQuickAdd }) {
+function ExerciseGrid({ exercises, isOwn, onQuickAdd }) {
   if (exercises.length === 0) {
     return <EmptyState icon="search_off" message="No exercises match your search. Try clearing a filter." />;
   }
@@ -28,3 +29,6 @@ export default function ExerciseGrid({ exercises, isOwn, onQuickAdd }) {
     </ul>
   );
 }
+
+// memo: skip re-rendering when exercises, isOwn and onQuickAdd are the same as last time.
+export default memo(ExerciseGrid);

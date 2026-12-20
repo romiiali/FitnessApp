@@ -1,0 +1,12 @@
+# Render blueprint for the mock API (json-server).
+# On render.com: New > Blueprint > pick this repo. Render redeploys on every push to master.
+services:
+  - type: web
+    name: fit99-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    # seed.js builds db.json on start (the free plan has no lasting disk, so data resets on redeploy).
+    startCommand: npm run start:render
+    healthCheckPath: /exercises

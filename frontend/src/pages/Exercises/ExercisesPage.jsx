@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import PageContainer from "../../components/layout/PageContainer";
 import PageHeader from "../../components/layout/PageHeader";
 import Button from "../../components/ui/Button";
@@ -17,6 +18,7 @@ import { listPrograms } from "../../services/programService";
 import AddToRoutineModal from "../ExerciseDetail/AddToRoutineModal";
 import ExerciseFilters from "./ExerciseFilters";
 import ExerciseGrid, { ExerciseGridSkeleton } from "./ExerciseGrid";
+import RenderProfiler from "../../components/dev/RenderProfiler";
 import Pagination from "./Pagination";
 import ProgramCard from "./ProgramCard";
 import SearchBar from "./SearchBar";
@@ -29,16 +31,78 @@ const sorters = {
     difficulties.indexOf(a.difficulty) - difficulties.indexOf(b.difficulty) || a.name.localeCompare(b.name),
 };
 
+// Search, filters, sort and page live in the URL (?q=bench&muscle=Chest&page=2),
+// so a refresh, the Back button or a shared link shows the same list.
+const URL_KEYS = { muscleGroup: "muscle", equipment: "equipment", difficulty: "level" };
+
 export default function ExercisesPage() {
   usePageTitle("Workouts");
   const { user } = useAuth();
-  const [category, setCategory] = useState("All Programs");
-  const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({ muscleGroup: "", equipment: "", difficulty: "" });
-  const [sort, setSort] = useState("name");
-  const [page, setPage] = useState(1);
+  const [params, setParams] = useSearchParams();
   const [quickAdd, setQuickAdd] = useState(null);
+
+  const category = params.get("program") || "All Programs";
+  const sort = sorters[params.get("sort")] ? params.get("sort") : "name";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const urlSearch = params.get("q") || "";
+  const filters = useMemo(
+    () => ({
+      muscleGroup: params.get(URL_KEYS.muscleGroup) || "",
+      equipment: params.get(URL_KEYS.equipment) || "",
+      difficulty: params.get(URL_KEYS.difficulty) || "",
+    }),
+    [params]
+  );
+
+  // Change some URL keys. Empty values are removed. Any change except the page goes back to page 1.
+  const updateParams = useCallback(
+    (changes) => {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          Object.entries(changes).forEach(([key, value]) => {
+            if (value === "" || value === null || value === undefined) next.delete(key);
+            else next.set(key, String(value));
+          });
+          if (!("page" in changes)) next.delete("page");
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setParams]
+  );
+
+  // The box updates at once; the URL (and the list) only after 300 ms without typing.
+  const [search, setSearch] = useState(urlSearch);
   const debouncedSearch = useDebounce(search, 300);
+  useEffect(() => {
+    if (debouncedSearch !== urlSearch) updateParams({ q: debouncedSearch });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+  // Back/Forward changed q from outside: show it in the box.
+  // (When the change came from our own typing, q already equals the debounced text.)
+  const lastDebounced = useRef(debouncedSearch);
+  lastDebounced.current = debouncedSearch;
+  useEffect(() => {
+    if (urlSearch !== lastDebounced.current) setSearch(urlSearch);
+  }, [urlSearch]);
+
+  const setFilters = useCallback(
+    (next) =>
+      updateParams({
+        [URL_KEYS.muscleGroup]: next.muscleGroup,
+        [URL_KEYS.equipment]: next.equipment,
+        [URL_KEYS.difficulty]: next.difficulty,
+      }),
+    [updateParams]
+  );
+  const setSort = useCallback((value) => updateParams({ sort: value === "name" ? "" : value }), [updateParams]);
+  const setPage = useCallback((value) => updateParams({ page: value === 1 ? "" : value }), [updateParams]);
+  const setCategory = useCallback(
+    (value) => updateParams({ program: value === "All Programs" ? "" : value, page: page === 1 ? "" : page }),
+    [updateParams, page]
+  );
 
   const exercisesRequest = useFetch((signal) => listExercises({ signal }), []);
   const programsRequest = useFetch((signal) => listPrograms({ signal }), []);
@@ -51,7 +115,7 @@ export default function ExercisesPage() {
 
   const results = useMemo(() => {
     if (!exercises) return [];
-    const q = debouncedSearch.trim().toLowerCase();
+    const q = urlSearch.trim().toLowerCase();
     return exercises
       .filter(
         (ex) =>
@@ -61,14 +125,13 @@ export default function ExercisesPage() {
           (!filters.difficulty || ex.difficulty === filters.difficulty)
       )
       .sort(sorters[sort]);
-  }, [exercises, debouncedSearch, filters, sort]);
-
-  // go back to page 1 when the search, filters or sort change
-  useEffect(() => setPage(1), [debouncedSearch, filters, sort]);
+  }, [exercises, urlSearch, filters, sort]);
 
   const totalPages = Math.ceil(results.length / PAGE_SIZE);
-  const pageItems = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const isOwn = (exercise) => isOwnExercise(exercise, user);
+  // useMemo + useCallback keep the props of the memoised ExerciseGrid the same between key presses,
+  // so typing in the search box does not re-render every card.
+  const pageItems = useMemo(() => results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [results, page]);
+  const isOwn = useCallback((exercise) => isOwnExercise(exercise, user), [user]);
 
   return (
     <PageContainer className="space-y-8">
@@ -122,7 +185,9 @@ export default function ExercisesPage() {
         ) : (
           <>
             <p role="status" className="text-xs text-slate-600 dark:text-slate-300">{results.length} exercises found</p>
-            <ExerciseGrid exercises={pageItems} isOwn={isOwn} onQuickAdd={setQuickAdd} />
+            <RenderProfiler id="ExerciseGrid">
+              <ExerciseGrid exercises={pageItems} isOwn={isOwn} onQuickAdd={setQuickAdd} />
+            </RenderProfiler>
             <Pagination page={page} totalPages={totalPages} onChange={setPage} />
           </>
         )}

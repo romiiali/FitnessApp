@@ -1,21 +1,25 @@
+import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
 import AuthLayout from "./components/layout/AuthLayout";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
 import HomePage from "./pages/Home/HomePage";
-import LoginPage from "./pages/Login/LoginPage";
-import RegisterPage from "./pages/Register/RegisterPage";
-import DashboardPage from "./pages/Dashboard/DashboardPage";
-import ExercisesPage from "./pages/Exercises/ExercisesPage";
-import ExerciseDetailPage from "./pages/ExerciseDetail/ExerciseDetailPage";
-import ExerciseFormPage from "./pages/ExerciseForm/ExerciseFormPage";
-import ProgramDetailPage from "./pages/ProgramDetail/ProgramDetailPage";
-import RoutineBuilderPage from "./pages/RoutineBuilder/RoutineBuilderPage";
-import RoutinesListPage from "./pages/RoutineBuilder/RoutinesListPage";
-import NutritionPage from "./pages/Nutrition/NutritionPage";
-import FoodLogPage from "./pages/FoodLog/FoodLogPage";
-import ProfilePage from "./pages/Profile/ProfilePage";
-import NotFoundPage from "./pages/NotFound/NotFoundPage";
+
+// Code splitting: every page except Home is its own JS file, downloaded the first time it is opened.
+// The layouts wrap <Outlet /> in <Suspense>, so the navbar stays while a page loads.
+const LoginPage = lazy(() => import("./pages/Login/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/Register/RegisterPage"));
+const DashboardPage = lazy(() => import("./pages/Dashboard/DashboardPage"));
+const ExercisesPage = lazy(() => import("./pages/Exercises/ExercisesPage"));
+const ExerciseDetailPage = lazy(() => import("./pages/ExerciseDetail/ExerciseDetailPage"));
+const ExerciseFormPage = lazy(() => import("./pages/ExerciseForm/ExerciseFormPage"));
+const ProgramDetailPage = lazy(() => import("./pages/ProgramDetail/ProgramDetailPage"));
+const RoutineBuilderPage = lazy(() => import("./pages/RoutineBuilder/RoutineBuilderPage"));
+const RoutinesListPage = lazy(() => import("./pages/RoutineBuilder/RoutinesListPage"));
+const NutritionPage = lazy(() => import("./pages/Nutrition/NutritionPage"));
+const FoodLogPage = lazy(() => import("./pages/FoodLog/FoodLogPage"));
+const ProfilePage = lazy(() => import("./pages/Profile/ProfilePage"));
+const NotFoundPage = lazy(() => import("./pages/NotFound/NotFoundPage"));
 
 function App() {
   return (

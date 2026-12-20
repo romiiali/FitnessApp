@@ -25,26 +25,41 @@ REACT_APP_API_URL=https://your-api.onrender.com
 
 A template is in `frontend/.env.example`. Restart `npm start` after changing a `.env` file.
 
-## 1. Deploy the API (example: Render)
-1. New → **Web Service** → connect the GitHub repository.
-2. **Root directory:** `backend`
-3. **Build command:** `npm install`
-4. **Start command:** `npm run seed && npx json-server db.json --host 0.0.0.0 --port $PORT`
-5. Open `https://<service>.onrender.com/users` to check it answers.
+## Live URL
+| Part | Address |
+|---|---|
+| Frontend | _add after step 2_ |
+| API | _add after step 1_ |
+
+## 1. Deploy the API on Render (about 5 minutes)
+The repository has a ready [`render.yaml`](../render.yaml) blueprint.
+1. Sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint**, pick this repository, then **Apply**. Render reads `render.yaml`:
+   root `backend`, build `npm ci`, start `npm run start:render`
+   (= `node seed.js --force && json-server db.json --host 0.0.0.0 --port $PORT`).
+3. Open `https://<service>.onrender.com/exercises` to check it answers.
 
 Notes:
-- `db.json` is rebuilt from the seed files on every new deploy, and the free plan sleeps after
-  15 minutes of no traffic (the first request then takes about 30 s).
+- `db.json` is rebuilt from the seed files on every start, and the free plan sleeps after
+  15 minutes of no traffic (the first request then takes about 30 s). Open the API link once
+  before a demo.
 - Passcodes are stored as plain text. Use demo accounts only.
 
-## 2. Deploy the frontend (example: Vercel or Netlify)
-1. **Root directory:** `frontend`
-2. **Build command:** `npm run build`
-3. **Output directory:** `build`
-4. Add the environment variable `REACT_APP_API_URL` with the API address from step 1.
-5. Add a rewrite so deep links like `/food-log/5/edit` load the app instead of a 404:
-   - Netlify: a file `frontend/public/_redirects` with `/*  /index.html  200`
-   - Vercel: a `frontend/vercel.json` with `{ "rewrites": [{ "source": "/(.*)", "destination": "/" }] }`
+## 2. Deploy the frontend on Vercel (or Netlify)
+1. Sign in at [vercel.com](https://vercel.com) with GitHub → **Add New → Project** → pick this repository.
+2. **Root directory:** `frontend` (Create React App is detected: build `npm run build`, output `build`).
+3. **Environment variable:** `REACT_APP_API_URL` = the Render address from step 1 (no `/` at the end).
+4. **Deploy.** Deep links like `/food-log/5/edit` work because of
+   [`frontend/vercel.json`](../frontend/vercel.json) (Netlify uses [`frontend/public/_redirects`](../frontend/public/_redirects)).
+5. Put both addresses in the **Live URL** table above and in the main README.
+
+## CI/CD
+- **CI:** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push to `master` and every
+  pull request: `npm ci`, all tests, and a production build (lint warnings fail it), then it seeds and
+  starts the API and checks that `/exercises` and `/users/1` answer. Results are in the repository's
+  **Actions** tab; the frontend build is saved as an artifact.
+- **CD:** Render and Vercel redeploy by themselves on every push to `master`, so a merged pull request
+  goes live without manual steps.
 
 ## Build locally
 ```bash

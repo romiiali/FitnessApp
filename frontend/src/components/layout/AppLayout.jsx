@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import PageLoader from "../ui/PageLoader";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 import SkipLink from "./SkipLink";
@@ -16,7 +17,9 @@ export default function AppLayout() {
       <SkipLink />
       <Navbar />
       <main id="main" tabIndex={-1} className="w-full flex-1 pb-16 pt-24 focus:outline-none">
-        <Outlet />
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>

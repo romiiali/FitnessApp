@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { arrayMove } from "@dnd-kit/sortable";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import useFetch from "../../hooks/useFetch";
@@ -159,6 +160,14 @@ export default function RoutineBuilderPage() {
     const copy = [...rows];
     [copy[index], copy[target]] = [copy[target], copy[index]];
     setRows(copy);
+  };
+
+  // Drag and drop: move the dragged row to where it was dropped.
+  const reorderRows = (activeId, overId) => {
+    const from = rows.findIndex((r) => r.id === activeId);
+    const to = rows.findIndex((r) => r.id === overId);
+    if (from < 0 || to < 0) return;
+    setRows(arrayMove(rows, from, to));
   };
 
   const duplicateRow = (rowId) => {
@@ -468,6 +477,7 @@ export default function RoutineBuilderPage() {
           onSelect={setActiveId}
           onAutoOrder={autoOrder}
           onInsert={insertFromBank}
+          onReorder={reorderRows}
         />
 
         {activeRow ? (

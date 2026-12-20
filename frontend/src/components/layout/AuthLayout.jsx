@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import PageLoader from "../ui/PageLoader";
 import Footer from "./Footer";
 import Navbar from "./Navbar";
 import SkipLink from "./SkipLink";
@@ -29,7 +30,9 @@ export default function AuthLayout() {
         className="relative flex w-full flex-grow items-center justify-center px-4 pb-10 pt-24 focus:outline-none sm:px-6 lg:px-8 lg:pb-14 lg:pt-28"
       >
         <div className="mx-auto flex w-full max-w-2xl flex-col items-center">
+          <Suspense fallback={<PageLoader />}>
           <Outlet />
+        </Suspense>
         </div>
       </main>
 

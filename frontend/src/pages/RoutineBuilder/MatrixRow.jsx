@@ -1,3 +1,5 @@
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { rpeClasses } from "../../utils/calc";
 
 const inputBase =
@@ -21,14 +23,31 @@ export default function MatrixRow({
   const text = (field) => (e) => onChange(row.id, field, e.target.value);
   const num = (field) => (e) => onChange(row.id, field, Number(e.target.value));
 
+  // Drag and drop (dnd-kit). Only the handle starts a drag, so the inputs still work normally.
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: row.id });
+  const dragStyle = { transform: CSS.Translate.toString(transform), transition };
+
   return (
     <tr
-      className={`transition-colors hover:bg-sky-50/40 dark:hover:bg-slate-800/60 ${
+      ref={setNodeRef}
+      style={dragStyle}
+      className={`${isDragging ? "relative z-10 bg-white shadow-lg ring-2 ring-sky-400 dark:bg-slate-800" : ""} transition-colors hover:bg-sky-50/40 dark:hover:bg-slate-800/60 ${
         isActive ? "bg-sky-100/60 dark:bg-slate-800" : index % 2 ? "bg-sky-50/20 dark:bg-slate-900/40" : ""
       }`}
     >
       <td className="py-3.5 pl-4 pr-1 text-center">
         <div className="flex items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400">
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Drag ${row.name} to reorder`}
+            title="Drag to reorder"
+            className="flex min-h-[44px] cursor-grab touch-none items-center rounded hover:text-sky-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 active:cursor-grabbing"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-lg">drag_indicator</span>
+          </button>
           <span className="flex flex-col">
             <button
               type="button"
