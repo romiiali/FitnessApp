@@ -6,6 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import { listRoutines, deleteRoutine } from "../../services/routineService";
 import { listWorkoutLogs, deleteWorkoutLog } from "../../services/workoutLogService";
 import { exportJson, exportWorkoutsCsv } from "../../utils/exportFile";
+import { optimistic } from "../../utils/optimistic";
 import PageContainer from "../../components/layout/PageContainer";
 import Skeleton from "../../components/ui/Skeleton";
 import ErrorState from "../../components/ui/ErrorState";
@@ -18,41 +19,41 @@ export default function RoutinesListPage() {
   const { showToast } = useToast();
   const [toDelete, setToDelete] = useState(null);
   const [logToDelete, setLogToDelete] = useState(null);
-  const [busy, setBusy] = useState(false);
 
-  const { data, loading, error, refetch } = useFetch(
+  const { data, loading, error, refetch, setData } = useFetch(
     (signal) => listRoutines(user.id, { signal }),
     [user.id]
   );
 
   const logs = useFetch((signal) => listWorkoutLogs(user.id, { signal }), [user.id]);
 
-  const handleDelete = async () => {
-    setBusy(true);
-    try {
-      await deleteRoutine(toDelete.id);
-      showToast("Routine deleted", "success");
-      setToDelete(null);
-      refetch();
-    } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setBusy(false);
-    }
+  const failed = (err) => showToast(`Not deleted: ${err.message}`, "error");
+
+  // Optimistic deletes: the card leaves the list at once and comes back if the server fails.
+  const handleDelete = () => {
+    const routine = toDelete;
+    setToDelete(null);
+    optimistic({
+      previous: data,
+      next: data.filter((r) => r.id !== routine.id),
+      setData,
+      request: () => deleteRoutine(routine.id),
+      onSuccess: () => showToast("Routine deleted", "success"),
+      onError: failed,
+    });
   };
 
-  const handleDeleteLog = async () => {
-    setBusy(true);
-    try {
-      await deleteWorkoutLog(logToDelete.id);
-      showToast("Workout deleted", "success");
-      setLogToDelete(null);
-      logs.refetch();
-    } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setBusy(false);
-    }
+  const handleDeleteLog = () => {
+    const log = logToDelete;
+    setLogToDelete(null);
+    optimistic({
+      previous: logs.data,
+      next: logs.data.filter((l) => l.id !== log.id),
+      setData: logs.setData,
+      request: () => deleteWorkoutLog(log.id),
+      onSuccess: () => showToast("Workout deleted", "success"),
+      onError: failed,
+    });
   };
 
   return (
@@ -184,7 +185,6 @@ export default function RoutinesListPage() {
         open={Boolean(toDelete)}
         title="Delete routine?"
         message={`"${toDelete?.title}" will be deleted for good.`}
-        busy={busy}
         onConfirm={handleDelete}
         onCancel={() => setToDelete(null)}
       />
@@ -193,7 +193,6 @@ export default function RoutinesListPage() {
         open={Boolean(logToDelete)}
         title="Delete workout?"
         message={`The workout "${logToDelete?.routineTitle}" from ${logToDelete?.date} will be deleted for good.`}
-        busy={busy}
         onConfirm={handleDeleteLog}
         onCancel={() => setLogToDelete(null)}
       />

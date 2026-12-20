@@ -6,6 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import useTheme from "../../hooks/useTheme";
 import Logo from "./Logo";
 import MobileDrawer from "./MobileDrawer";
+import QuickSearch from "./QuickSearch";
 import UserChip from "./UserChip";
 
 const DRAWER_ID = "mobile-drawer";
@@ -13,6 +14,8 @@ const DRAWER_ID = "mobile-drawer";
 export default function Navbar() {
   const { isDark, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
   const menuButtonRef = useRef(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -28,6 +31,18 @@ export default function Navbar() {
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
+
+  // Ctrl+K (Cmd+K on Mac) opens the quick search from any page; pressing it again closes it.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
@@ -64,6 +79,18 @@ export default function Navbar() {
               <span aria-hidden="true" className="material-symbols-outlined text-[16px]">{GATE_LINK.icon}</span>
               <span>{GATE_LINK.label}</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Quick search (Ctrl+K)"
+              aria-keyshortcuts="Control+K"
+              title="Quick search (Ctrl+K)"
+              className="flex items-center gap-1.5 rounded-full p-2 text-slate-600 transition-colors hover:bg-sky-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">search</span>
+              <kbd aria-hidden="true" className="hidden rounded border border-slate-200 px-1 text-[10px] font-semibold text-slate-500 dark:border-slate-600 dark:text-slate-400 2xl:inline">Ctrl K</kbd>
+            </button>
 
             <button
               type="button"
@@ -114,6 +141,7 @@ export default function Navbar() {
         onToggleTheme={toggleTheme}
         onLogout={handleLogout}
       />
+      <QuickSearch open={searchOpen} onClose={closeSearch} onLogout={handleLogout} />
     </>
   );
 }

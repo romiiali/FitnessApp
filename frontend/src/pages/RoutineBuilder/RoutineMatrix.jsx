@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import MatrixRow from "./MatrixRow";
 import EmptyState from "../../components/ui/EmptyState";
 import { totalSets } from "../../utils/calc";
@@ -14,8 +16,20 @@ export default function RoutineMatrix({
   onSelect,
   onAutoOrder,
   onInsert,
+  onReorder,
 }) {
   const [bankIndex, setBankIndex] = useState(0);
+
+  // Drag with the mouse/finger (after 5 px, so a click is still a click),
+  // or with the keyboard: focus the handle, Space to pick up, arrows to move, Space to drop.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = ({ active, over }) => {
+    if (over && active.id !== over.id) onReorder(active.id, over.id);
+  };
 
   const focusBank = () => document.getElementById("bank")?.focus();
 
@@ -63,7 +77,7 @@ export default function RoutineMatrix({
           <table className="w-full min-w-[640px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-sky-100 bg-sky-50/60 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-400">
-                <th className="w-12 py-3 pl-4 pr-1 text-center">#</th>
+                <th className="w-16 py-3 pl-4 pr-1 text-center">#</th>
                 <th className="min-w-[170px] px-3 py-3">Movement Name</th>
                 <th className="px-2 py-3 text-center">Sets</th>
                 <th className="px-1 py-3 text-center">Reps</th>
@@ -73,6 +87,8 @@ export default function RoutineMatrix({
                 <th className="py-3 pl-1 pr-4 text-right">Actions</th>
               </tr>
             </thead>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={rows.map((r) => r.id)} strategy={verticalListSortingStrategy}>
             <tbody className="divide-y divide-sky-100/70 text-slate-800 dark:divide-slate-700 dark:text-slate-100">
               {rows.map((row, index) => (
                 <MatrixRow
@@ -90,6 +106,8 @@ export default function RoutineMatrix({
                 />
               ))}
             </tbody>
+            </SortableContext>
+            </DndContext>
           </table>
         </div>
       )}

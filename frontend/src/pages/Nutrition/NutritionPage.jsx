@@ -6,6 +6,7 @@ import useFetch from "../../hooks/useFetch";
 import { deleteMeal, listMealsByDate, listMealsInRange, updateMeal } from "../../services/mealService";
 import { addHydration, deleteHydration, listHydrationByDate } from "../../services/hydrationService";
 import { todayISO, daysAgoISO } from "../../utils/date";
+import { isTempId, optimistic, tempId } from "../../utils/optimistic";
 import { averagePercent, sumLogged, toCardMeal, weekCompliance } from "../../utils/nutrition";
 import PageContainer from "../../components/layout/PageContainer";
 import SegmentedControl from "../../components/ui/SegmentedControl";
@@ -31,8 +32,6 @@ export default function NutritionPage() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [filter, setFilter] = useState("All");
-  const [waterBusy, setWaterBusy] = useState(false);
-  const [mealBusy, setMealBusy] = useState(false);
   const [mealToDelete, setMealToDelete] = useState(null);
   const today = todayISO();
   const targets = user.targets;
@@ -44,59 +43,70 @@ export default function NutritionPage() {
     [user.id, today]
   );
 
-  const changeWater = async (action, message) => {
-    setWaterBusy(true);
-    try {
-      await action();
-      water.refetch();
-      if (message) showToast(message, "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setWaterBusy(false);
-    }
-  };
+  const failed = (err) => showToast(`Not saved: ${err.message}`, "error");
 
-  const addWater = (amountMl) =>
-    changeWater(() => addHydration({ userId: user.id, date: today, amountMl }));
+  // Optimistic: the water bar moves at once. A temporary entry is shown until the
+  // server answers, then swapped for the saved one (or removed again if saving failed).
+  const addWater = (amountMl) => {
+    const entries = water.data || [];
+    const temp = { id: tempId(), userId: user.id, date: today, amountMl };
+    optimistic({
+      previous: entries,
+      next: [...entries, temp],
+      setData: water.setData,
+      request: () => addHydration({ userId: user.id, date: today, amountMl }),
+      onSuccess: (saved) => water.setData((current) => (current || []).map((e) => (e.id === temp.id ? saved : e))),
+      onError: failed,
+    });
+  };
 
   const undoWater = () => {
-    const last = water.data[water.data.length - 1];
-    if (last) changeWater(() => deleteHydration(last.id), "Last entry removed");
+    const entries = water.data || [];
+    const last = entries[entries.length - 1];
+    if (!last || isTempId(last.id)) return; // still saving: nothing to delete on the server yet
+    optimistic({
+      previous: entries,
+      next: entries.slice(0, -1),
+      setData: water.setData,
+      request: () => deleteHydration(last.id),
+      onSuccess: () => showToast("Last entry removed", "success"),
+      onError: failed,
+    });
   };
 
-  // Meals changed: reload the day and the 7-day chart.
-  const refreshMeals = () => {
-    meals.refetch();
-    week.refetch();
+  // planned -> logged, so it counts in the cards and the chart.
+  // Optimistic: the card turns "Logged" at once and goes back if saving fails.
+  const confirmMeal = (meal) => {
+    const previous = meals.data;
+    optimistic({
+      previous,
+      next: previous.map((m) => (m.id === meal.id ? { ...m, status: "logged" } : m)),
+      setData: meals.setData,
+      request: () => updateMeal(meal.id, { status: "logged" }),
+      onSuccess: () => {
+        showToast("Meal confirmed", "success");
+        week.refetch();
+      },
+      onError: failed,
+    });
   };
 
-  // planned -> logged, so it counts in the cards and the chart
-  const confirmMeal = async (meal) => {
-    setMealBusy(true);
-    try {
-      await updateMeal(meal.id, { status: "logged" });
-      showToast("Meal confirmed", "success");
-      refreshMeals();
-    } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setMealBusy(false);
-    }
-  };
-
-  const removeMeal = async () => {
-    setMealBusy(true);
-    try {
-      await deleteMeal(mealToDelete.id);
-      showToast("Meal deleted", "success");
-      setMealToDelete(null);
-      refreshMeals();
-    } catch (err) {
-      showToast(err.message, "error");
-    } finally {
-      setMealBusy(false);
-    }
+  // Optimistic delete: the card disappears at once and comes back if the server fails.
+  const removeMeal = () => {
+    const meal = mealToDelete;
+    const previous = meals.data;
+    setMealToDelete(null);
+    optimistic({
+      previous,
+      next: previous.filter((m) => m.id !== meal.id),
+      setData: meals.setData,
+      request: () => deleteMeal(meal.id),
+      onSuccess: () => {
+        showToast("Meal deleted", "success");
+        week.refetch();
+      },
+      onError: failed,
+    });
   };
 
   if (meals.loading && !meals.data) {
@@ -191,7 +201,6 @@ export default function NutritionPage() {
               <MealCard
                 key={meal.id}
                 meal={meal}
-                busy={mealBusy}
                 onConfirm={confirmMeal}
                 onDelete={setMealToDelete}
               />
@@ -217,7 +226,7 @@ export default function NutritionPage() {
               consumedMl={waterMl}
               targetMl={targets.waterMl}
               lastMl={lastWaterMl}
-              busy={waterBusy}
+              busy={waterEntries.some((e) => isTempId(e.id))}
               onAdd={addWater}
               onUndo={undoWater}
             />
@@ -245,7 +254,6 @@ export default function NutritionPage() {
         open={Boolean(mealToDelete)}
         title="Delete meal?"
         message={`${mealToDelete?.window || "This meal"} at ${mealToDelete?.time || ""} will be deleted for good.`}
-        busy={mealBusy}
         onConfirm={removeMeal}
         onCancel={() => setMealToDelete(null)}
       />
